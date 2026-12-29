@@ -164,9 +164,18 @@ function start(host){if(!window.Peer)return say('Multiplayer library didn’t lo
 let code=$('code').value.trim().toUpperCase();if(host){code=Math.random().toString(36).slice(2,7).toUpperCase();$('code').value=code}else if(!code)return say('Type a room code first.');
 say('Connecting…');const me=peer=host?new Peer(PRE+code):new Peer();let open=false;
 setTimeout(()=>{if(peer===me&&!open){leave();say('Couldn’t connect. This viewer may block multiplayer: use the downloaded file on an https host.')}},10000);
-me.on('error',e=>{if(peer===me){say('Connection problem: '+e.type);if(!open)leave()}});
-me.on('open',()=>{if(host){open=true;say('Hosting room '+code+'. Share the code.')}else{const c=me.connect(PRE+code);c.on('open',()=>{open=true;conns=[c];say('Joined room '+code)});c.on('data',d=>{if(!d)return;if(d.gone)drop(d.gone);else remote(d.id,d.s)});c.on('close',()=>{if(peer===me){leave();say('The host left, so the room closed.')}})}});
+let tries=0,waiting=false,link=null;
+const lost=why=>{if(peer!==me||waiting)return;conns=[];[...others.keys()].forEach(drop);if(++tries>8){leave();return say('Lost room ('+why+'). Ask host for a new code.')}say('Connection lost ('+why+'). Rejoining '+tries+'/8…');waiting=true;setTimeout(()=>{waiting=false;if(peer===me)dial()},2000)};
+function dial(){if(link)link.close();const c=link=me.connect(PRE+code,{serialization:'json'});let up=false;
+c.on('open',()=>{if(c!==link)return;up=open=true;tries=0;conns=[c];say('Joined room '+code)});
+c.on('data',d=>{if(!d||c!==link)return;if(d.gone)drop(d.gone);else remote(d.id,d.s)});
+c.on('close',()=>{if(c===link)lost('closed')});c.on('error',e=>{if(c===link)lost(e.type||e.message)});
+setTimeout(()=>{if(!up&&c===link)lost('no answer')},8000)}
+me.on('error',e=>{if(peer!==me)return;if(!host&&e.type==='peer-unavailable')return lost(e.type);say('Connection problem: '+e.type);if(!open)leave()});
+me.on('disconnected',()=>{if(peer===me&&!me.destroyed)me.reconnect()});
+me.on('open',()=>{if(host){open=true;say('Hosting room '+code+'. Share the code.')}else if(!link)dial()});
 if(host)me.on('connection',c=>{c.on('open',()=>{if(conns.length>=MAX-1)return c.close();conns.push(c);say('Room '+code+': '+(conns.length+1)+'/'+MAX+' apes')});
+c.on('error',e=>say('Friend link error: '+(e.type||e.message)));
 c.on('data',d=>{if(!d||!conns.includes(c)||!good(d.s))return;remote(c.peer,d.s);conns.forEach(o=>o!==c&&o.open&&o.send({id:c.peer,s:d.s}))});
 c.on('close',()=>{conns=conns.filter(o=>o!==c);drop(c.peer);conns.forEach(o=>o.open&&o.send({gone:c.peer}));if(peer===me)say('Room '+code+': '+(conns.length+1)+'/'+MAX+' apes')})})}
 $('host').onclick=()=>start(true);$('join').onclick=()=>start(false);$('leave').onclick=()=>{leave();say('Playing solo.')};
