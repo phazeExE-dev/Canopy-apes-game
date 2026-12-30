@@ -542,7 +542,7 @@ const p=ghost.ok?hit:from.clone().addScaledVector(dir,3);if(ghost.ok)p.y+={Crate
 const down=!!b[0].pressed;if(b[5]&&b[5].pressed)return cancel();if(down&&!ghost.trig&&ghost.ok){spawnItem(ghost.type,p);cancel()}else if(ghost)ghost.trig=down}
 // ---- the mech: a walker you climb into and drive by pushing with its arms ----
 const boxG=new T.BoxGeometry(1,1,1),cylG=new T.CylinderGeometry(.5,.5,1,12),std=(c,r=.65,mt=.3)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:mt,flatShading:true}),flat=c=>new T.MeshBasicMaterial({color:c});
-const MT={hull:std(0xc3cad0,.5,.45),trim:std(0x586270,.55,.45),dark:std(0x262a31,.5),steel:std(0xb9bec4,.3,.6),red:std(0xe0812b,.55),black:std(0x17181b,.9),white:std(0xd9dcdf),
+const MT={hull:std(0x2f6b4f,.45,.45),trim:std(0xe8dcc0,.6,.2),dark:std(0x23252b,.5),steel:std(0xc7814a,.35,.6),red:std(0xf2c230,.5),black:std(0x17181b,.9),white:std(0xd9dcdf),
 glow:flat(0xff9a2e),green:flat(0x5ee08a),blue:flat(0x6fd8ff),lamp:flat(0xfff6d0),orb:flat(0x39ff88),
 glass:new T.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide}),
 beam:new T.MeshBasicMaterial({color:0xfff2c0,transparent:true,opacity:.09,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),
@@ -555,66 +555,52 @@ function bar(p,m,a,b,r){const A=V(...a),d=V(...b).sub(A),l=d.length(),o=part(p,m
 function bake(g){const by=new Map();for(const o of[...g.children]){if(!o.isMesh||o.userData.live)continue;o.updateMatrix();const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q);g.remove(o)}
 for(const[m,list]of by){const geo=new T.BufferGeometry();for(const k of['position','normal']){const out=[];for(const q of list){const a=q.attributes[k].array;for(let i=0;i<a.length;i++)out.push(a[i])}geo.setAttribute(k,new T.Float32BufferAttribute(out,3))}list.forEach(q=>q.dispose());g.add(new T.Mesh(geo,m))}return g}
 const grp=(p,build)=>{const g=new T.Group();p.add(g);if(build){build(g);bake(g)}return g};
+// "jungle beetle": round shell, porthole nose, horn, crab pincers
+const sphG=new T.SphereGeometry(1,14,10),ringG=new T.TorusGeometry(1,.07,8,32),octG=new T.CylinderGeometry(1,.8,1,8),hornG=new T.ConeGeometry(1,1,8),discG=new T.CircleGeometry(1,32);
+const shellM=std(0x2f6b4f,.45,.45);shellM.side=T.DoubleSide;
 function makeMech(){const g=new T.Group(),hull=new T.Group();S.add(g);g.add(hull);
-// Everything here is measured from the pilot's eyes (0,0,0).
+const ball2=(p,m,x,y,z,a,b,c)=>piece(sphG,p,m,x,y,z,a,b,c),ring=(p,m,x,y,z,r,rx=0,ry=0)=>piece(ringG,p,m,x,y,z,r,r,r,rx,ry);
+// everything is measured from the pilot's eyes (0,0,0)
 grp(hull,h=>{
-// belly and floor, with a window between the feet
-part(h,MT.hull,0,-2.3,.35,3,.3,2);part(h,MT.trim,0,-2.45,.3,2.2,.14,1.6);for(const s of[-1,1])part(h,MT.hull,s*1.05,-2.15,-1.15,.9,.3,1.1);part(h,MT.trim,0,-2.15,-1.68,3,.3,.12);
-part(h,MT.black,0,-2.13,.35,2.6,.04,1.8);
+piece(octG,h,MT.hull,0,-2.35,-.1,1.6,.45,1.75);ring(h,MT.red,0,-2.13,-.1,1.6,1.5708);part(h,MT.black,0,-2.11,.1,2,.04,2);
+piece(new T.SphereGeometry(1,18,12,0,Math.PI),h,shellM,0,-.6,.35,1.6,1.85,1.55);
+ring(h,MT.trim,0,-.5,-1.65,1.45);ring(h,MT.red,0,-.5,-1.72,1.56);
+for(const a of[-.55,.35,2.79,3.69]){const c=Math.cos(a),n=Math.sin(a);bar(h,MT.trim,[c*1.45,-.5+n*1.45,-1.65],[c*1.58,-.6+n*1.82,.36],.12)}
+// spine plates
+for(let i=0;i<5;i++){const a=.25+i*.42;part(h,MT.red,0,-.6+Math.cos(a)*1.9,.35+Math.sin(a)*1.6,.45,.1,.42,a)}
 // seat
-part(h,MT.dark,0,-1.15,.55,.9,.16,.8);part(h,MT.dark,0,-1.05,1,.9,1.3,.16,-.12);part(h,MT.red,0,-1.02,.9,.6,1,.06,-.12);part(h,MT.dark,0,-.25,1.08,.45,.3,.14);part(h,MT.steel,0,-1.95,.55,.2,.3,.2);
-// back wall with ribs and pipes
-part(h,MT.hull,0,-.7,1.35,3.1,3,.2);for(const x of[-1.1,-.55,.55,1.1])part(h,MT.dark,x,-.7,1.22,.08,2.6,.06);for(const y of[-1.5,-1.3,-1.1])tube(h,MT.steel,0,y,1.2,.035,2.4,0,0,1.5708);
-// outer back: engine box, vents, exhausts
-part(h,MT.trim,0,-.8,1.7,2.3,2.1,.55);for(let i=0;i<6;i++)part(h,MT.black,0,-1.4+i*.2,2,1.6,.08,.06);for(const s of[-1,1]){tube(h,MT.dark,s*.9,.35,1.8,.17,1.2);tube(h,MT.steel,s*.9,1,1.8,.2,.14);tube(h,MT.black,s*.9,1.08,1.8,.13,.05);part(h,MT.red,s*.75,-.2,2,.35,.18,.05)}
-// side walls: solid below and above, window between
-for(const s of[-1,1]){part(h,MT.hull,s*1.55,-1.8,-.15,.2,.8,3);part(h,MT.hull,s*1.55,.65,.1,.2,.5,2.6);part(h,MT.hull,s*1.55,-.5,.95,.2,1.9,.7);
-part(h,MT.trim,s*1.67,-1.75,-.1,.08,.5,2.2);for(let z=-1.3;z<1.2;z+=.35)for(const y of[-1.48,-2.02])part(h,MT.steel,s*1.72,y,z,.05,.05,.05);
-for(let i=0;i<5;i++)part(h,i%2?MT.black:MT.glow,s*1.665,-2.17,-1.3+i*.22,.04,.14,.2);
-// shoulder housings and missile-style sensor pods
-tube(h,MT.dark,s*1.8,-1.25,.35,.42,.45,0,0,1.5708);tube(h,MT.steel,s*2.05,-1.25,.35,.2,.1,0,0,1.5708);
-part(h,MT.hull,s*2.05,.05,.7,.7,.85,1.1);part(h,MT.trim,s*2.05,.52,.7,.75,.1,1.15);part(h,MT.dark,s*1.75,-.45,.7,.2,.4,.3);
-for(const y of[-.15,.25])for(const x of[-.16,.16]){tube(h,MT.steel,s*2.05+x,y,.12,.13,.1,1.5708);tube(h,MT.black,s*2.05+x,y,.07,.09,.04,1.5708)}
-// antenna
-tube(h,MT.steel,s*1.3,1.45,1.1,.018,1.1);part(h,s<0?MT.glow:MT.green,s*1.3,2.02,1.1,.07,.07,.07);
-// headlamp housings
-part(h,MT.dark,s*1.2,-2.05,-1.82,.42,.28,.18)}
-// roof edge beams and nose plate
-part(h,MT.trim,0,.92,1.2,3.1,.14,.3);part(h,MT.hull,0,-1.72,-1.78,1.9,.55,.14,-.3);part(h,MT.red,0,-1.62,-1.87,.5,.09,.04,-.3);
-// window frames
-for(const s of[-1,1]){bar(h,MT.dark,[s*1.5,-1.45,-1.65],[s*1.5,.88,-.9],.11);bar(h,MT.dark,[s*1.5,-1.4,-1.65],[s*1.5,-1.4,.6],.09);bar(h,MT.dark,[s*1.5,.42,-1.05],[s*1.5,.42,.6],.09);bar(h,MT.trim,[s*1.5,-2.15,-1.68],[s*1.5,-1.45,-1.65],.16)}
-bar(h,MT.dark,[-1.5,-1.45,-1.65],[1.5,-1.45,-1.65],.1);bar(h,MT.dark,[-1.5,.88,-.9],[1.5,.88,-.9],.12);
-// dashboard, buttons and side consoles
-part(h,MT.dark,0,-1.55,-1.38,1.7,.14,.5,.45);for(let i=0;i<9;i++)part(h,[MT.glow,MT.green,MT.blue][i%3],-.64+i*.16,-1.5,-1.18,.07,.03,.06,.45);
-for(const s of[-1,1]){part(h,MT.trim,s*1.2,-1.65,-.3,.45,.18,1.3);part(h,MT.black,s*1.2,-1.55,-.3,.36,.03,1.1);for(let i=0;i<6;i++)part(h,i%3?MT.blue:MT.glow,s*1.2,-1.52,-.75+i*.17,.1,.02,.07);
-part(h,MT.dark,s*.62,-1.75,-.65,.24,.5,.24);for(let i=0;i<4;i++)part(h,MT.green,s*1.43,-1.2+i*.09,.72,.03,.05,.18-i*.03)}
+part(h,MT.dark,0,-1.15,.55,.9,.16,.8);part(h,MT.dark,0,-.55,1,.85,1.1,.16,-.12);tube(h,MT.steel,0,-1.65,.55,.14,.9);
+// dashboard and side rails
+part(h,MT.dark,0,-1.55,-1.38,1.6,.14,.5,.45);for(let i=0;i<7;i++)ball2(h,[MT.glow,MT.green,MT.blue][i%3],-.48+i*.16,-1.48,-1.18,.035,.035,.035);
+for(const s of[-1,1]){tube(h,MT.steel,s*1.25,-1.55,-.3,.1,1.9,1.5708);
+// round shoulders
+ball2(h,shellM,s*2,-1.1,.4,.55,.6,.7);ring(h,MT.red,s*2,-1.1,.4,.68,1.5708);ball2(h,MT.steel,s*2.45,-1.1,.4,.18,.3,.3);
+// thruster barrels and feelers
+tube(h,MT.steel,s*.9,-1.5,1.72,.27,.9);ring(h,MT.red,s*.9,-1.1,1.72,.29,1.5708);
+bar(h,MT.dark,[s*.55,1.05,-.2],[s*1.25,2.05,-.7],.05);ball2(h,MT.glow,s*1.25,2.05,-.7,.1,.1,.1);
+// lamp eyes on the chin
+ball2(h,MT.dark,s*.8,-2.1,-1.6,.3,.25,.25)}
 });
-// canopy: the roof and glass, which can be opened
-const canopy=grp(hull,c=>{part(c,MT.hull,0,.98,.15,3.1,.14,2.1);part(c,MT.trim,0,1.1,.3,2,.12,1.4);part(c,MT.dark,0,1.19,.3,.9,.08,.8);for(const x of[-.9,-.3,.3,.9])part(c,MT.glow,x,.93,-.85,.22,.05,.08);
-for(const x of[-.55,.55])bar(c,MT.dark,[x,-1.45,-1.66],[x,.9,-.92],.045);bar(c,MT.glass,[0,-1.45,-1.67],[0,.9,-.93],.001);
-piece(boxG,c,MT.glass,0,-.27,-1.29,2.95,2.43,.01,.31);for(const s of[-1,1])part(c,MT.glass,s*1.53,-.5,-.35,.01,1.8,1.9);part(c,MT.glass,0,-2.17,-1.15,1.2,.01,1)});
-// a screen on the dash showing the HUD, and two control sticks that move with yours
+const canopy=grp(hull,c=>{piece(new T.SphereGeometry(1,18,8,0,6.284,0,1),c,shellM,0,.45,-.35,1.55,.85,1.55);ring(c,MT.trim,0,.9,-.35,1.3,1.5708);
+piece(hornG,c,MT.trim,0,1.5,-1.2,.22,1.1,.22,-.8);part(c,MT.red,0,1.31,-.1,.3,.06,1);piece(discG,c,MT.glass,0,-.5,-1.66,1.42,1.42,1)});
 piece(new T.PlaneGeometry(1,1),hull,new T.MeshBasicMaterial({map:htex}),0,-1.34,-1.46,.66,.25,1,-.35).userData.live=true;
-const sticks=[-1,1].map(s=>{const k=grp(hull,q=>{tube(q,MT.steel,0,.17,0,.035,.34);part(q,MT.red,0,.38,0,.12,.14,.12)});k.position.set(s*.62,-1.52,-.65);return k});
+const sticks=[-1,1].map(s=>{const k=grp(hull,q=>{tube(q,MT.steel,0,.17,0,.035,.34);ball2(q,MT.red,0,.38,0,.08,.08,.08)});k.position.set(s*.62,-1.52,-.65);return k});
 const orb=new T.Mesh(new T.SphereGeometry(.14,12,10),MT.orb);orb.userData.live=true;hull.add(orb);
-const lights=grp(hull,q=>{for(const s of[-1,1]){part(q,MT.lamp,s*1.2,-2.05,-1.92,.3,.18,.03);const c=new T.Mesh(new T.ConeGeometry(1.3,6,14,1,true),MT.beam);c.rotation.x=1.5708;c.position.set(s*1.2,-2.05,-4.95);q.add(c)}});
-const flames=grp(hull);for(const s of[-1,1]){const f=new T.Mesh(new T.ConeGeometry(.3,1.5,10),MT.flame);f.rotation.x=3.1416;f.position.set(s*.9,-2.45,1.7);flames.add(f);tube(hull,MT.dark,s*.9,-1.95,1.7,.22,.4)}
-// arm pieces are built one unit long, then stretched between joints
-const upper=()=>grp(g,q=>{part(q,MT.trim,0,0,0,.8,1,.8);part(q,MT.hull,0,0,-.45,.95,.6,.25);tube(q,MT.steel,.55,0,.2,.13,.85);tube(q,MT.dark,.55,.2,.2,.19,.4)});
-const fore=()=>grp(g,q=>{part(q,MT.dark,0,0,0,.65,1,.65);part(q,MT.hull,0,.12,0,1.15,.66,1.15);part(q,MT.trim,0,.12,-.62,.6,.5,.14);part(q,MT.red,0,.42,0,1.2,.07,1.2);for(const s of[-1,1])tube(q,MT.steel,s*.62,-.18,.25,.11,.6)});
-const knuckle=(r,w)=>grp(g,q=>{tube(q,MT.dark,0,0,0,r,w,0,0,1.5708);tube(q,MT.steel,0,0,0,r*.55,w*1.12,0,0,1.5708);tube(q,MT.glow,0,0,0,r*.2,w*1.18,0,0,1.5708)});
-const arms=[-1,1].map(s=>{const fist=grp(g,f=>{part(f,MT.hull,0,.03,.05,.46,.3,.46);part(f,MT.trim,0,.2,.02,.36,.08,.36);part(f,MT.dark,0,-.15,0,.4,.1,.4);tube(f,MT.steel,0,0,.34,.14,.2,1.5708);
-for(const x of[-.16,0,.16]){part(f,MT.trim,x,.02,-.25,.12,.16,.2);part(f,MT.dark,x,-.04,-.4,.11,.13,.16,.4);part(f,MT.steel,x,.12,-.2,.06,.06,.08)}part(f,MT.trim,-s*.3,-.05,-.04,.14,.15,.3,0,-s*.5);part(f,MT.dark,-s*.37,-.08,-.2,.11,.12,.14)});
-return{s,fist,seg:[upper(),fore()],joint:[knuckle(.34,.5),knuckle(.24,.46)]}});
-const tools=[-1,1].map(s=>{const claw=grp(g,q=>{tube(q,MT.dark,0,0,.03,.19,.3,1.5708);tube(q,MT.steel,0,0,-.14,.14,.08,1.5708);part(q,MT.blue,0,.19,0,.08,.04,.08)});
-const jaws=[-1,1].map(k=>{const j=grp(claw,q=>{part(q,MT.white,0,0,-.28,.11,.2,.55);part(q,MT.dark,-k*.05,0,-.6,.16,.13,.16);for(const z of[-.2,-.36])part(q,MT.steel,-k*.08,0,z,.06,.08,.07)});j.position.set(k*.15,0,-.16);return{k,j}});
-const seg=[0,1].map(()=>grp(g,q=>{part(q,MT.white,0,0,0,1,.8,1);tube(q,MT.steel,0,0,0,.3,1);part(q,MT.dark,0,.42,0,1.1,.12,1.1);part(q,MT.dark,0,-.42,0,1.1,.12,1.1)}));
-return{s,claw,jaws,seg,joint:[knuckle(.22,.34),knuckle(.17,.3)]}});
-grp(hull,h=>{for(const s of[-1,1]){part(h,MT.hull,s*2,.78,.65,.95,.22,1.5,0,0,-s*.35);part(h,MT.red,s*2.04,.92,.65,.3,.05,1.52,0,0,-s*.35);
-tube(h,MT.dark,s*1.95,.62,-.05,.2,.55,1.5708);tube(h,MT.blue,s*1.95,.62,-.34,.13,.04,1.5708);part(h,MT.trim,s*1.45,-2.6,.35,.35,.35,1.6,0,0,s*.6);
-part(h,MT.red,s*.55,1.07,.15,.22,.03,2.12);part(h,MT.hull,s*.95,-1.92,-1.86,.75,.3,.45,-.35,-s*.3)}
-part(h,MT.hull,0,-2.05,-2,.9,.35,.55,-.3);part(h,MT.glow,0,-1.95,-2.29,.7,.07,.04,-.3);part(h,MT.trim,0,1.3,1.15,1.4,.3,.6)});
-bake(hull);hull.scale.x=.78;
+const lights=grp(hull,q=>{for(const s of[-1,1]){ball2(q,MT.lamp,s*.8,-2.1,-1.85,.17,.14,.06);const c=new T.Mesh(new T.ConeGeometry(1.3,6,14,1,true),MT.beam);c.rotation.x=1.5708;c.position.set(s*.8,-2.1,-4.9);q.add(c)}});
+const flames=grp(hull);for(const s of[-1,1]){const f=new T.Mesh(new T.ConeGeometry(.3,1.5,10),MT.flame);f.rotation.x=3.1416;f.position.set(s*.9,-2.7,1.72);flames.add(f)}
+// arms: pistons and barrel gauntlets (built one unit long, then stretched)
+const upper=()=>grp(g,q=>{tube(q,MT.steel,0,0,0,.22,1);tube(q,MT.hull,0,-.18,0,.45,.6);for(const s of[-1,1])tube(q,MT.dark,s*.48,0,0,.09,.9)});
+const fore=()=>grp(g,q=>{tube(q,MT.dark,0,0,0,.32,1);tube(q,MT.hull,0,.12,0,.65,.6);for(const y of[-.16,.4])tube(q,MT.red,0,y,0,.68,.07);tube(q,MT.trim,0,.48,0,.5,.1)});
+const knuckle=r=>grp(g,q=>{ball2(q,MT.steel,0,0,0,r,r,r);ring(q,MT.dark,0,0,0,r,0,1.5708)});
+const arms=[-1,1].map(s=>{const fist=grp(g,f=>{ball2(f,MT.hull,0,.02,.03,.28,.2,.3);ring(f,MT.red,0,0,.28,.18);
+for(const x of[-.17,0,.17]){ball2(f,MT.trim,x,.02,-.27,.085,.1,.12);ball2(f,MT.dark,x,-.07,-.39,.075,.085,.1)}ball2(f,MT.trim,-s*.3,-.06,-.1,.08,.09,.17)});
+return{s,fist,seg:[upper(),fore()],joint:[knuckle(.34),knuckle(.25)]}});
+// manipulators: crab pincers
+const tools=[-1,1].map(s=>{const claw=grp(g,q=>{ball2(q,MT.hull,0,0,0,.21,.17,.24);ball2(q,MT.blue,0,.17,-.05,.05,.04,.05)});
+const jaws=[-1,1].map(k=>{const j=grp(claw,q=>{bar(q,MT.trim,[0,0,0],[k*.15,0,-.28],.11);bar(q,MT.trim,[k*.15,0,-.28],[-k*.08,0,-.6],.085);ball2(q,MT.red,-k*.08,0,-.6,.07,.07,.07)});j.position.set(k*.12,0,-.16);return{k,j}});
+const seg=[0,1].map(()=>grp(g,q=>{tube(q,MT.trim,0,0,0,.45,1);tube(q,MT.dark,0,0,0,.6,.18)}));
+return{s,claw,jaws,seg,joint:[knuckle(.2),knuckle(.16)]}});
+bake(hull);hull.scale.x=.8;
 return{g,hull,canopy,lights,flames,sticks,orb,arms,tools}}
 function dropMech(m){if(m){S.remove(m.g);m.g.traverse(o=>{if(o.geometry&&o.geometry!==boxG&&o.geometry!==cylG)o.geometry.dispose()})}}
 const ARM0=s=>[s*1.3,-1.7,-2.8];
