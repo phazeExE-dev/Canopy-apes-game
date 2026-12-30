@@ -163,8 +163,8 @@ R.shadowMap.needsUpdate=true;
 
 const M={Fly:false,'Speed boost':false,'Super jump':false,'Low gravity':false,'Hand platforms':false,'Long arms':false,'Giant mode':false,'Bouncy':false,'Grapple':false,'Rainbow fur':false,'Tiny mode':false,'Slow motion':false,'No clip':false,'Jetpack':false,'Trail':false,'Teleport':false,'Sound':true,'Manipulator arms':false,'HUD':true,'Canopy open':false,'Headlights':false,'Thrusters':false,'Turbo':false,'Night vision':false};
 const MECH=2.6,mech={on:false,out:false,model:null,x:0,y:0,z:0,yaw:0,eye:4.2,real:1.6,t:[[-1.1,-1.8,-2.4],[1.1,-1.8,-2.4]],grip:[0,0],stick:[[0,0],[0,0]],thrust:false,was:[false,false],hold:[null,null],armed:false};
-const names=[...Object.keys(M),'Reset position','Spawn NPC','Clear NPCs','Banana','Ball','Crate','Torch','Trampoline','Clear items','Spawn mech','Despawn mech','Get in / out'];
-const TABS={Move:['Fly','Speed boost','Super jump','Low gravity','Long arms','Grapple','Jetpack','Teleport'],Body:['Giant mode','Tiny mode','Rainbow fur','Trail','No clip','Bouncy','Hand platforms','Reset position'],World:['Slow motion','Sound'],Spawn:['Spawn NPC','Clear NPCs','Banana','Ball','Crate','Torch','Trampoline','Clear items'],Mech:['Spawn mech','Despawn mech','Get in / out','Manipulator arms','HUD','Canopy open','Headlights','Thrusters','Turbo','Night vision'],Console:[],People:[]};let tab='Move',cells=[];
+const names=[...Object.keys(M),'Reset position','Spawn NPC','Clear NPCs','Banana','Ball','Crate','Torch','Trampoline','Clear items','Spawn mech','Despawn mech','Get in / out','Banana job','Hand in'];
+const TABS={Move:['Fly','Speed boost','Super jump','Low gravity','Long arms','Grapple','Jetpack','Teleport'],Body:['Giant mode','Tiny mode','Rainbow fur','Trail','No clip','Bouncy','Hand platforms','Reset position'],World:['Slow motion','Sound'],Spawn:['Spawn NPC','Clear NPCs','Banana','Ball','Crate','Torch','Trampoline','Clear items'],Mech:['Spawn mech','Despawn mech','Get in / out','Banana job','Hand in','Manipulator arms','HUD','Canopy open','Headlights','Thrusters','Turbo','Night vision'],Console:[],People:[]};let tab='Move',cells=[];
 const O={turn:'snap',ts:90};try{const o=JSON.parse(localStorage.getItem('apeOpts'));if(o){if(o.turn==='smooth')O.turn='smooth';if(o.ts>=30&&o.ts<=240)O.ts=o.ts}}catch(e){}
 const keep=()=>{try{localStorage.setItem('apeOpts',JSON.stringify(O))}catch(e){}};
 const COLORS=[0x3d332f,0xb8423a,0xd98232,0xd9b93a,0x3f8f4e,0x3578c2,0x7a4fb5,0xd9669c];let hat=0,owned=[],myMod=false,inv=false,banned2=null,col=0,cycle=0,clock=0,bananas=null,myId='';try{col=+localStorage.getItem('apeCol')||0}catch(e){}if(!COLORS[col])col=0;
@@ -178,7 +178,7 @@ function pill(x,y,w,h,label,on,fn,size=24){cx.fillStyle=on?'#ffb547':'#2b4a42';c
 function draw(){cells=[];cx.fillStyle='#10231f';cx.fillRect(0,0,512,512);const box=$('mods');box.innerHTML='';const bar=document.createElement('div');bar.className='tabs';box.appendChild(bar);
 const html=(p,label,on,fn)=>{const b=document.createElement('button');b.textContent=label;if(on)b.className='on';b.onclick=()=>{fn();b.blur()};p.appendChild(b)};
 Object.keys(TABS).forEach((t,i)=>{const go=()=>{tab=t;sfx.click&&sfx.click();draw()};pill(4+i*72.3,10,69,64,t,t===tab,go,16);html(bar,t,t===tab,go)});
-TABS[tab].forEach((n,i)=>{const fn=()=>toggle(names.indexOf(n));const tall=TABS[tab].length<=8;pill(10+(i%2)*249,92+Math.floor(i/2)*(tall?104:83),243,tall?94:76,n,!!M[n],fn,tall?26:23);html(box,n,!!M[n],fn)});
+TABS[tab].forEach((n,i)=>{const fn=()=>toggle(names.indexOf(n));const tall=TABS[tab].length<=8;const big=TABS[tab].length>10;pill(10+(i%2)*249,92+Math.floor(i/2)*(tall?104:big?69:83),243,tall?94:big?63:76,n,!!M[n],fn,tall?26:23);html(box,n,!!M[n],fn)});
 if(tab==='World'&&admin()){const label='Time of day '+day+(admin()?'':' (host only)');
 pill(10,196,492,110,'',false,()=>{});const c=cells[cells.length-1];if(admin())c.drag=px=>setDay((px-30)/4.52);
 cx.fillStyle='#fff4dc';cx.font='600 24px sans-serif';cx.fillText(label,256,226);cx.fillStyle='#10231f';cx.fillRect(30,260,452,16);cx.fillStyle='#ffb547';cx.fillRect(30,260,4.52*day,16);cx.fillRect(22+4.52*day,248,16,40);cx.fillText('Night',60,330);cx.fillText('Sunset',256,330);cx.fillText('Day',460,330);
@@ -195,7 +195,7 @@ function toggleBlock(id){const o=others.get(id);if(blocked.delete(id)){if(o)o.ro
 function kick(id){const c=conns.find(c=>c.peer===id);if(!c||!isHost)return;banned.add(c.d);if(c.open)c.send({kicked:1});conns=conns.filter(x=>x!==c);hang(id);drop(id);conns.forEach(o=>o.open&&o.send({gone:id}));setTimeout(()=>c.close(),300)}
 function setMic(on){micOff=!on;if(mic)mic.getAudioTracks()[0].enabled=on}
 const vel=V(),reset=()=>{rig.position.set(0,R.xr.isPresenting?.2:1.6,0);vel.set(0,0,0);hands.forEach(h=>h.a=null)};
-function toggle(i){const n=names[i];if(!peer&&n!=='Sound')return;if(n in M)M[n]=!M[n];else if(n==='Spawn NPC')spawnNpc();else if(n==='Clear NPCs')clearNpcs();else if(n==='Clear items')clearItems();else if(n==='Spawn mech')spawnMech();else if(n==='Despawn mech')despawnMech();else if(n==='Get in / out'){if(mech.on)leaveMech();else if(mech.out&&Math.hypot(cam.getWorldPosition(V()).x-mech.x,cam.getWorldPosition(V()).z-mech.z)<8)boardMech()}else if(TABS.Spawn.includes(n)){if(R.xr.isPresenting)preview(n);else spawnItem(n)}else reset();sfx.click&&sfx.click(n in M&&!M[n]);draw()}
+function toggle(i){const n=names[i];if(!peer&&n!=='Sound')return;if(n in M)M[n]=!M[n];else if(n==='Spawn NPC')spawnNpc();else if(n==='Clear NPCs')clearNpcs();else if(n==='Clear items')clearItems();else if(n==='Spawn mech')spawnMech();else if(n==='Despawn mech')despawnMech();else if(n==='Get in / out'){if(mech.on)leaveMech();else if(mech.out&&Math.hypot(cam.getWorldPosition(V()).x-mech.x,cam.getWorldPosition(V()).z-mech.z)<8)boardMech()}else if(n==='Banana job')startJob();else if(n==='Hand in')handIn();else if(TABS.Spawn.includes(n)){if(R.xr.isPresenting)preview(n);else spawnItem(n)}else reset();sfx.click&&sfx.click(n in M&&!M[n]);draw()}
 function menu(){if(!peer||board.visible){if(page!=='intro')board.visible=peer?false:!board.visible;return}panel.visible=!panel.visible;$('mods').style.display=panel.visible?'block':'none'}
 
 const fur=new T.MeshStandardMaterial({color:0x3d332f,roughness:1}),skin=new T.MeshStandardMaterial({color:0x8a6a5a,roughness:.8});
@@ -227,7 +227,7 @@ const yawOf=q=>new T.Quaternion().setFromAxisAngle(V(0,1,0),new T.Euler().setFro
 function myState(){rig.updateMatrixWorld(true);const k=scaleK(),hp=cam.getWorldPosition(V()),hq=cam.getWorldQuaternion(new T.Quaternion()),yq=yawOf(hq);
 const a=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right'));let p,q;
 if(R.xr.isPresenting&&h){p=reach(h.c.getWorldPosition(V()));q=h.c.getWorldQuaternion(new T.Quaternion())}else{p=V(side*.34,-.5+Math.sin(time*8+side)*Math.min(vel.length(),5)*.012,-.45).multiplyScalar(k).applyQuaternion(yq).add(hp);q=yq}
-return[...p.toArray(),...q.toArray()]});const c=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right')),b=h&&h.src.gamepad&&h.src.gamepad.buttons;return b?Math.max(b[0]?b[0].value:0,b[1]?b[1].value:0):.15});return{f:myFire,lk:myFire&&fireLock[myFire],it:items.map(i=>[TABS.Spawn.indexOf(i.type),...i.g.position.toArray().map(v=>Math.round(v*100)/100)]),h:[...hp.toArray(),...hq.toArray()],a,k,c,n:$('name').value,col,hat,mx:mech.out?{p:[mech.x,mech.y,mech.z],y:mech.yaw,e:mech.on?mech.real*MECH:mech.eye,on:mech.on?1:0,arm:M['Manipulator arms']?1:0,t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick}:null,inv:inv&&myMod?1:0,tk:String(ticket||'').slice(0,8),r:M['Rainbow fur']?1:0,t:M.Trail?1:0}}
+return[...p.toArray(),...q.toArray()]});const c=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right')),b=h&&h.src.gamepad&&h.src.gamepad.buttons;return b?Math.max(b[0]?b[0].value:0,b[1]?b[1].value:0):.15});return{f:myFire,lk:myFire&&fireLock[myFire],it:items.map(i=>[TABS.Spawn.indexOf(i.type),...i.g.position.toArray().map(v=>Math.round(v*100)/100)]),h:[...hp.toArray(),...hq.toArray()],a,k,c,n:$('name').value,col,hat,mx:mech.out?{p:[mech.x,mech.y,mech.z],y:mech.yaw,e:mech.on?mech.real*MECH:mech.eye,on:mech.on?1:0,arm:M['Manipulator arms']?1:0,t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick,j:job?job.it.g.position.toArray():null}:null,inv:inv&&myMod?1:0,tk:String(ticket||'').slice(0,8),r:M['Rainbow fur']?1:0,t:M.Trail?1:0}}
 function apply(av,st){if(av.hatN!==(st.hat|0))wear(av,st.hat|0);const k=st.k,hp=V().fromArray(st.h),hq=new T.Quaternion().fromArray(st.h,3),yq=yawOf(hq);
 av.body.position.copy(hp);av.body.quaternion.copy(yq);av.body.scale.setScalar(k);av.head.position.copy(hp);av.head.quaternion.copy(hq);av.head.scale.setScalar(k);
 av.arms.forEach((arm,i)=>{const local=(x,y,z)=>V(x,y,z).multiplyScalar(k).applyQuaternion(yq).add(hp),p=V().fromArray(st.a[i]),q=new T.Quaternion().fromArray(st.a[i],3);
@@ -243,7 +243,7 @@ function nameTag(text,dot){const c=document.createElement('canvas');c.width=256;
 g.fillStyle='rgba(16,35,31,.55)';g.beginPath();g.roundRect(x,12,w,40,20);g.fill();g.fillStyle='#'+dot.toString(16).padStart(6,'0');g.beginPath();g.arc(x+22,32,8,0,7);g.fill();g.fillStyle='#fff4dc';g.textBaseline='middle';g.fillText(text,x+40,33,w-52);
 const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(.5,.125,1);return s}
 function untag(o){if(!o.tag)return;o.root.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.tag=null}
-function drop(id){hang(pidOf(id));const o=others.get(id);if(o){untag(o);clearTrail(o.trail);(o.ghosts||[]).forEach(m=>S.remove(m));dropMech(o.mech);S.remove(o.root);o.root.traverse(m=>m.geometry&&m.geometry.dispose());others.delete(id);if(tab==='People')draw()}}
+function drop(id){hang(pidOf(id));const o=others.get(id);if(o){untag(o);clearTrail(o.trail);(o.ghosts||[]).forEach(m=>S.remove(m));dropMech(o.mech);o.crate&&S.remove(o.crate);S.remove(o.root);o.root.traverse(m=>m.geometry&&m.geometry.dispose());others.delete(id);if(tab==='People')draw()}}
 const calls=new Map(),pidOf=id=>id==='host'?PRE+room:id;
 function hang(pid){const v=calls.get(pid);if(!v)return;calls.delete(pid);if(v.el)v.el.srcObject=null;v.call.close()}
 function wire(pid,call){if(!call)return;const v={call,el:null,at:time};calls.set(pid,v);
@@ -283,7 +283,7 @@ try{$('name').value=localStorage.getItem('apeName')||''}catch(e){}if(!$('name').
 $('name').onchange=()=>{try{localStorage.setItem('apeName',$('name').value)}catch(e){}};
 $('code').value=location.hash.slice(1,6).toUpperCase();
 let voiced=0;
-function pose(){const st=myState();apply(avs[0],st);others.forEach(o=>{apply(o.av,o.st);otherMech(o);o.st.r?o.coat.color.setHSL((time*.2)%1,.65,.5):o.coat.color.copy(o.hue);if(o.tag){o.tag.position.fromArray(o.st.h);o.tag.position.y+=.38*o.st.k;o.tag.material.opacity=Math.max(.25,Math.min(1,1.4-o.tag.position.distanceTo(cam.getWorldPosition(V()))/12))}});hearStep();
+function pose(){const st=myState();apply(avs[0],st);others.forEach(o=>{apply(o.av,o.st);otherMech(o);o.st.r?o.coat.color.setHSL((time*.2)%1,.65,.5):o.coat.color.copy(o.hue);if(o.tag){o.tag.position.fromArray(o.st.h);o.tag.position.y+=o.st.mx&&o.st.mx.on?1.7:.38*o.st.k;o.tag.material.opacity=Math.max(.25,Math.min(1,1.4-o.tag.position.distanceTo(cam.getWorldPosition(V()))/12))}});hearStep();
 if(time-voiced>2){voiced=time;voiceStep()}
 if(peer&&time-sent>.06){sent=time;const msg=isHost?{id:'host',s:st,day}:{s:st};conns.forEach(c=>c.open&&c.send(msg))}}
 const rope=mesh(new T.CylinderGeometry(.015,.015,1,6),0xe8d9a8,0,0,0);rope.visible=false;rope.castShadow=false;let anchor=null;
@@ -542,7 +542,7 @@ const p=ghost.ok?hit:from.clone().addScaledVector(dir,3);if(ghost.ok)p.y+={Crate
 const down=!!b[0].pressed;if(b[5]&&b[5].pressed)return cancel();if(down&&!ghost.trig&&ghost.ok){spawnItem(ghost.type,p);cancel()}else if(ghost)ghost.trig=down}
 // ---- the mech: a walker you climb into and drive by pushing with its arms ----
 const boxG=new T.BoxGeometry(1,1,1),cylG=new T.CylinderGeometry(.5,.5,1,12),std=(c,r=.65,mt=.3)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:mt,flatShading:true}),flat=c=>new T.MeshBasicMaterial({color:c});
-const MT={hull:std(0xc2b087),trim:std(0x8d7d5e),dark:std(0x34353a,.5),steel:std(0xb9bec4,.3,.6),red:std(0xa8432f),black:std(0x17181b,.9),white:std(0xd9dcdf),
+const MT={hull:std(0xc3cad0,.5,.45),trim:std(0x586270,.55,.45),dark:std(0x262a31,.5),steel:std(0xb9bec4,.3,.6),red:std(0xe0812b,.55),black:std(0x17181b,.9),white:std(0xd9dcdf),
 glow:flat(0xff9a2e),green:flat(0x5ee08a),blue:flat(0x6fd8ff),lamp:flat(0xfff6d0),orb:flat(0x39ff88),
 glass:new T.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide}),
 beam:new T.MeshBasicMaterial({color:0xfff2c0,transparent:true,opacity:.09,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),
@@ -562,7 +562,7 @@ grp(hull,h=>{
 part(h,MT.hull,0,-2.3,.35,3,.3,2);part(h,MT.trim,0,-2.45,.3,2.2,.14,1.6);for(const s of[-1,1])part(h,MT.hull,s*1.05,-2.15,-1.15,.9,.3,1.1);part(h,MT.trim,0,-2.15,-1.68,3,.3,.12);
 part(h,MT.black,0,-2.13,.35,2.6,.04,1.8);
 // seat
-part(h,MT.dark,0,-1.75,.55,.9,.16,.8);part(h,MT.dark,0,-1.05,1,.9,1.3,.16,-.12);part(h,MT.red,0,-1.02,.9,.6,1,.06,-.12);part(h,MT.dark,0,-.25,1.08,.45,.3,.14);part(h,MT.steel,0,-1.95,.55,.2,.3,.2);
+part(h,MT.dark,0,-1.15,.55,.9,.16,.8);part(h,MT.dark,0,-1.05,1,.9,1.3,.16,-.12);part(h,MT.red,0,-1.02,.9,.6,1,.06,-.12);part(h,MT.dark,0,-.25,1.08,.45,.3,.14);part(h,MT.steel,0,-1.95,.55,.2,.3,.2);
 // back wall with ribs and pipes
 part(h,MT.hull,0,-.7,1.35,3.1,3,.2);for(const x of[-1.1,-.55,.55,1.1])part(h,MT.dark,x,-.7,1.22,.08,2.6,.06);for(const y of[-1.5,-1.3,-1.1])tube(h,MT.steel,0,y,1.2,.035,2.4,0,0,1.5708);
 // outer back: engine box, vents, exhausts
@@ -610,7 +610,11 @@ const tools=[-1,1].map(s=>{const claw=grp(g,q=>{tube(q,MT.dark,0,0,.03,.19,.3,1.
 const jaws=[-1,1].map(k=>{const j=grp(claw,q=>{part(q,MT.white,0,0,-.28,.11,.2,.55);part(q,MT.dark,-k*.05,0,-.6,.16,.13,.16);for(const z of[-.2,-.36])part(q,MT.steel,-k*.08,0,z,.06,.08,.07)});j.position.set(k*.15,0,-.16);return{k,j}});
 const seg=[0,1].map(()=>grp(g,q=>{part(q,MT.white,0,0,0,1,.8,1);tube(q,MT.steel,0,0,0,.3,1);part(q,MT.dark,0,.42,0,1.1,.12,1.1);part(q,MT.dark,0,-.42,0,1.1,.12,1.1)}));
 return{s,claw,jaws,seg,joint:[knuckle(.22,.34),knuckle(.17,.3)]}});
-bake(hull);
+grp(hull,h=>{for(const s of[-1,1]){part(h,MT.hull,s*2,.78,.65,.95,.22,1.5,0,0,-s*.35);part(h,MT.red,s*2.04,.92,.65,.3,.05,1.52,0,0,-s*.35);
+tube(h,MT.dark,s*1.95,.62,-.05,.2,.55,1.5708);tube(h,MT.blue,s*1.95,.62,-.34,.13,.04,1.5708);part(h,MT.trim,s*1.45,-2.6,.35,.35,.35,1.6,0,0,s*.6);
+part(h,MT.red,s*.55,1.07,.15,.22,.03,2.12);part(h,MT.hull,s*.95,-1.92,-1.86,.75,.3,.45,-.35,-s*.3)}
+part(h,MT.hull,0,-2.05,-2,.9,.35,.55,-.3);part(h,MT.glow,0,-1.95,-2.29,.7,.07,.04,-.3);part(h,MT.trim,0,1.3,1.15,1.4,.3,.6)});
+bake(hull);hull.scale.x=.78;
 return{g,hull,canopy,lights,flames,sticks,orb,arms,tools}}
 function dropMech(m){if(m){S.remove(m.g);m.g.traverse(o=>{if(o.geometry&&o.geometry!==boxG&&o.geometry!==cylG)o.geometry.dispose()})}}
 const ARM0=s=>[s*1.3,-1.7,-2.8];
@@ -619,9 +623,9 @@ function poseMech(m,d){const q=new T.Quaternion().setFromAxisAngle(V(0,1,0),d.ya
 m.hull.position.copy(d.eye);m.hull.quaternion.copy(q);m.orb.position.set(0,1-E,-2.05);m.orb.visible=!d.on;
 m.canopy.visible=!(f&1);m.lights.visible=!!(f&2);m.flames.visible=!!(f&4);m.flames.children.forEach(c=>c.scale.y=.8+Math.random()*.5);
 m.sticks.forEach((s,i)=>{const k=d.k&&d.k[i]||[0,0];s.rotation.set((k[1]||0)*.5,0,-(k[0]||0)*.5)});
-m.arms.forEach((a,i)=>{const h=d.hands&&d.hands[i],p=h?h.p:at(a.s*2.7,.22-E,-1.1),hq=h?h.q:q,sh=at(a.s*2.05,-1.25,.35),el=sh.clone().lerp(p,.5).add(V(a.s*.8,.55,.4).applyQuaternion(q));
+m.arms.forEach((a,i)=>{const h=d.hands&&d.hands[i],p=h?h.p:at(a.s*2.3,.22-E,-1.1),hq=h?h.q:q,sh=at(a.s*1.65,-1.25,.35),el=sh.clone().lerp(p,.5).add(V(a.s*.8,.55,.4).applyQuaternion(q));
 stretch(a.seg[0],sh,el,.42);stretch(a.seg[1],el,p,.36);a.joint[0].position.copy(sh);a.joint[1].position.copy(el);a.joint[0].quaternion.copy(q);a.joint[1].quaternion.copy(q);a.fist.position.copy(p);a.fist.quaternion.copy(hq)});
-m.tools.forEach((a,i)=>{const vis=!!d.arm,t=d.t&&d.t[i]||ARM0(a.s),base=at(a.s*.75,-2.4,-1.5),p=at(...t),el=base.clone().lerp(p,.5).add(V(a.s*.5,-.1,0).applyQuaternion(q));
+m.tools.forEach((a,i)=>{const vis=!!d.arm,t=d.t&&d.t[i]||ARM0(a.s),base=at(a.s*.6,-2.4,-1.5),p=at(...t),el=base.clone().lerp(p,.5).add(V(a.s*.5,-.1,0).applyQuaternion(q));
 [a.claw,...a.seg,...a.joint].forEach(o=>o.visible=vis);stretch(a.seg[0],base,el,.22);stretch(a.seg[1],el,p,.17);a.joint[0].position.copy(base);a.joint[1].position.copy(el);a.joint[0].quaternion.copy(q);a.joint[1].quaternion.copy(q);a.claw.position.copy(p);a.claw.quaternion.copy(q);
 const open=.55*(1-Math.min(Math.max(+(d.c&&d.c[i])||0,0),1));a.jaws.forEach(j=>j.j.rotation.y=-j.k*open)})}
 // headlights get a real lamp the first time you switch them on
@@ -642,16 +646,16 @@ rig.scale.setScalar(scaleK());moveHead(h.x-Math.sin(y)*2.8,mech.y+.1+(R.xr.isPre
 function despawnMech(){leaveMech();dropMech(mech.model);mech.model=null;mech.out=false}
 // manipulator claws: sticks move them, grip pinches
 const clawAt=i=>mech.model.tools[i].claw.localToWorld(V(0,0,-.55));
-function release(i){[0,1].forEach(k=>{if(i!==undefined&&i!==k)return;const it=mech.hold[k];mech.hold[k]=null;if(!it||!items.includes(it))return;it.held=null;
+function release(i){[0,1].forEach(k=>{if(i!==undefined&&i!==k)return;const it=mech.hold[k];mech.hold[k]=null;if(!it)return;if(it.cargo){it.held=null;const p=it.g.position;p.y=groundY(p.x,p.z)+.45;return}if(!items.includes(it))return;it.held=null;
 if(it.wasSolid){const p=it.g.position,hit=cast(p.clone(),V(0,-1,0));if(hit)p.y=hit.y+(it.type==='Crate'?.4:.13);it.g.updateMatrixWorld(true);it.solid=solid(it.g.children[0]);it.wasSolid=false}else{it.thrown=true;it.v.clampLength(0,12)}})}
 function manipStep(dt){[-1,1].forEach((s,i)=>{const h=hands.find(h=>h.src&&h.src.handedness===(s<0?'left':'right')),a=h&&h.src.gamepad&&h.src.gamepad.axes;mech.stick[i]=a?[a[2]||0,a[3]||0]:[0,0]});if(!mech.on||!M['Manipulator arms']){release();mech.grip=[0,0];return}
 [-1,1].forEach((s,i)=>{const h=hands.find(h=>h.src&&h.src.handedness===(s<0?'left':'right')),pad=h&&h.src.gamepad;if(!pad)return;
 const turning=s>0&&pad.buttons[5]&&pad.buttons[5].pressed,x=Math.abs(pad.axes[2]||0)>.15&&!turning?pad.axes[2]:0,y=Math.abs(pad.axes[3]||0)>.15&&!turning?pad.axes[3]:0,lift=pad.buttons[0]&&pad.buttons[0].pressed,t=mech.t[i];
 t[0]=s*Math.min(Math.max(s*(t[0]+x*2.5*dt),-.3),3);if(lift)t[1]=Math.min(Math.max(t[1]-y*2.5*dt,-2.55),.3);else t[2]=Math.min(Math.max(t[2]+y*2.5*dt,-5),-2.1);
 const g=pad.buttons[1]?pad.buttons[1].value:0,shut=g>.6,p=clawAt(i);mech.grip[i]=g;
-if(shut&&!mech.was[i]){const it=items.find(it=>!it.held&&it.g.position.distanceTo(p)<(it.type==='Crate'||it.type==='Trampoline'?1.1:.7));if(it){mech.hold[i]=it;it.held=mech;it.v.set(0,0,0);it.thrown=false;if(it.solid){boxes.splice(boxes.indexOf(it.solid),1);it.solid=null;it.wasSolid=true}}}
+if(shut&&!mech.was[i]){const it=items.find(it=>!it.held&&it.g.position.distanceTo(p)<(it.type==='Crate'||it.type==='Trampoline'?1.1:.7))||(job&&!job.it.held&&job.it.g.position.distanceTo(p)<1.3?job.it:null);if(it){mech.hold[i]=it;it.held=mech;it.v.set(0,0,0);it.thrown=false;if(it.solid){boxes.splice(boxes.indexOf(it.solid),1);it.solid=null;it.wasSolid=true}}}
 if(!shut&&mech.hold[i])release(i);mech.was[i]=shut;
-const it=mech.hold[i];if(it){if(!items.includes(it))mech.hold[i]=null;else{it.v.copy(p).sub(it.g.position).divideScalar(dt);it.g.position.copy(p)}}})}
+const it=mech.hold[i];if(it){if(!it.cargo&&!items.includes(it))mech.hold[i]=null;else{it.v.copy(p).sub(it.g.position).divideScalar(dt);it.g.position.copy(p)}}})}
 const hc=document.createElement('canvas');hc.width=512;hc.height=192;const hg=hc.getContext('2d'),htex=new T.CanvasTexture(hc);
 const hud=new T.Mesh(new T.PlaneGeometry(.4,.15),new T.MeshBasicMaterial({map:htex,transparent:true,depthTest:false,depthWrite:false,fog:false}));hud.position.set(0,-.23,-.75);hud.renderOrder=10;hud.visible=false;cam.add(hud);let hudT=0;
 function hudStep(dt){hud.visible=!!(peer&&M.HUD);if(!hud.visible||(hudT-=dt)>0)return;hudT=.15;const h=cam.getWorldPosition(V()),hit=cast(h,V(0,-1,0)),sp=vel.length(),deg=(360-headYaw()*180/Math.PI)%360,dirs=['N','NE','E','SE','S','SW','W','NW'];
@@ -660,20 +664,37 @@ const t=(s,x,y,c='#fff4dc',px=24,a='left')=>{hg.fillStyle=c;hg.font='600 '+px+'p
 t(mech.on?'MECH':'APE',24,34,'#ffb547',30);t(dirs[Math.round(deg/45)%8]+'  '+Math.round((deg+360)%360)+'°',256,34,'#fff4dc',28,'center');t((others.size+1)+(others.size?' apes':' ape'),488,34,'#fff4dc',24,'right');
 t('Speed',24,80);hg.fillStyle='#2b4a42';hg.fillRect(120,72,240,16);hg.fillStyle='#ffb547';hg.fillRect(120,72,240*Math.min(sp/14,1),16);t(sp.toFixed(1)+' m/s',488,80,'#fff4dc',24,'right');
 t('Height  '+(hit?Math.max(h.y-hit.y,0).toFixed(1):'--')+' m',24,120);t((bananas||0)+' bananas',488,120,'#ffe14d',24,'right');
-if(mech.on)t(M['Manipulator arms']?'Arms ON   L '+(mech.hold[0]?'HOLD':mech.grip[0]>.6?'shut':'open')+'   R '+(mech.hold[1]?'HOLD':mech.grip[1]>.6?'shut':'open'):'Arms off (turn them on in Mech tab)',24,160,'#5ee08a',22);
+if(job){const c=job.it.held||onPad(),p=c?job.pad.position:job.it.g.position;t(onPad()?'Crate on pad. Press Hand in.':(c?'Take to green pad: ':'Get crate (yellow beam): ')+Math.round(Math.hypot(h.x-p.x,h.z-p.z))+' m',24,160,'#ffe14d',22)}else if(mech.on)t(M['Manipulator arms']?'Arms ON   L '+(mech.hold[0]?'HOLD':mech.grip[0]>.6?'shut':'open')+'   R '+(mech.hold[1]?'HOLD':mech.grip[1]>.6?'shut':'open'):'Arms off (turn them on in Mech tab)',24,160,'#5ee08a',22);
 else if(mech.out)t('Mech '+Math.round(Math.hypot(h.x-mech.x,h.z-mech.z))+' m away. Touch green orb to get in.',24,160,'#5ee08a',21);
 htex.needsUpdate=true}
-function mechStep(dt){if(!peer){if(mech.out)despawnMech();hud.visible=false;mechLight();return}manipStep(dt);
+function mechStep(dt){jobStep();if(!peer){if(mech.out)despawnMech();hud.visible=false;mechLight();return}manipStep(dt);
 [avs[0].body,...avs[0].arms.flatMap(a=>[a.hand,a.joint,a.sh,...a.parts])].forEach(o=>o.visible=!mech.on);
 if(mech.out){rig.updateMatrixWorld(true);const driving=mech.on,eye=driving?cam.getWorldPosition(V()):V(mech.x,mech.y+mech.eye,mech.z);let hs=null;
 if(driving){const st=myState();mech.yaw+=Math.atan2(Math.sin(headYaw()-mech.yaw),Math.cos(headYaw()-mech.yaw))*Math.min(dt*3,1);hs=st.a.map(a=>({p:V().fromArray(a),q:new T.Quaternion().fromArray(a,3)}))}
 poseMech(mech.model,{eye,yaw:mech.yaw,E:driving?mech.real*MECH:mech.eye,on:driving,hands:hs,arm:M['Manipulator arms'],t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick});
 if(!driving){const orb=mech.model.orb.getWorldPosition(V()),touch=hands.some(h=>h.src&&h.c.getWorldPosition(V()).distanceTo(orb)<.3);if(!touch)mech.armed=true;else if(mech.armed)boardMech()}}
 mechLight();panel.material.depthTest=board.material.depthTest=!mech.on;panel.renderOrder=board.renderOrder=mech.on?8:0;hudStep(dt)}
+// banana cargo jobs
+let job=null,paying=false;
+const SPOTS=[[0,14],[-20,-20],[22,26],[-46,8],[30,48],[-30,52],[56,-8],[-10,-60]];
+function cargo(){const g=new T.Group();piece(boxG,g,std(0x9a6a3a),0,0,0,.85,.85,.85);for(const y of[-.3,.3])piece(boxG,g,MT.trim,0,y,0,.9,.1,.9);for(let i=0;i<5;i++)piece(boxG,g,flat(0xffe14d),-.26+i*.13,.5,0,.09,.14,.4,0,.3*i,.2);S.add(g);return g}
+function beam(c){const m=new T.Mesh(new T.CylinderGeometry(.25,.25,40,10,1,true),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide,fog:false}));S.add(m);return m}
+const groundY=(x,z)=>{const h=cast(V(x,4,z),V(0,-1,0));return h?h.point?h.point.y:h.y:0};
+function jobSay(t){board.visible=true;page='home';msg=t;paintBoard()}
+function endJob(){if(!job)return;mech.hold.forEach((it,i)=>{if(it===job.it)mech.hold[i]=null});[job.it.g,job.pad,job.b1,job.b2].forEach(o=>S.remove(o));job=null}
+function startJob(){if(!peer)return;endJob();const n=SPOTS.length,i=Math.random()*n|0,j=(i+2+(Math.random()*(n-3)|0))%n,[x,z]=SPOTS[i],[px,pz]=SPOTS[j],g=cargo();
+g.position.set(x,groundY(x,z)+.45,z);const py=groundY(px,pz),pad=new T.Mesh(new T.CylinderGeometry(2.2,2.2,.12,24),flat(0x39c977));pad.position.set(px,py+.07,pz);S.add(pad);
+job={it:{type:'Crate',cargo:true,g,v:V(),held:null,thrown:false,solid:null},pad,b1:beam(0xffe14d),b2:beam(0x39ff88)};job.b2.position.set(px,py+20,pz)}
+function jobStep(){if(!job)return;if(!peer)return endJob();const p=job.it.g.position;job.b1.position.set(p.x,p.y+20.6,p.z)}
+const onPad=()=>job&&!job.it.held&&Math.hypot(job.it.g.position.x-job.pad.position.x,job.it.g.position.z-job.pad.position.z)<2.2;
+async function handIn(){if(!job)return jobSay('No job. Press Banana job.');if(!onPad())return jobSay('Put crate on green pad and let go.');if(paying)return;paying=true;const r=await api('/job',{code:room,ticket});paying=false;
+if(r.error||!Number.isFinite(r.bananas))return jobSay('Pay failed: '+(r.error||'update helper'));bananas=r.bananas;endJob();sfx.warp();jobSay('Delivered! '+bananas+' bananas')}
+function jobGhost(o){const j=o.st.mx&&o.st.mx.j;if(j&&nums(j,3)&&o.root.visible){if(!o.crate)o.crate=cargo();o.crate.position.fromArray(j)}else if(o.crate){S.remove(o.crate);o.crate=null}}
 // other players' mechs
 const nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<300);
 function otherMech(o){const s=o.st.mx,ok=s&&nums(s.p,3)&&Number.isFinite(s.y)&&Number.isFinite(s.e),on=ok&&!!s.on;
-[o.av.body,o.av.head,...o.av.arms.flatMap(a=>[a.hand,a.joint,a.sh,...a.parts])].forEach(x=>x.visible=!on);
+if(on){const e=V().fromArray(o.st.h),q=new T.Quaternion().setFromAxisAngle(V(0,1,0),s.y);apply(o.av,{...o.st,k:1,a:[-1,1].map(d=>[...V(d*.38,-1.1,-.6).applyQuaternion(q).add(e).toArray(),...q.toArray()])})}
+jobGhost(o);
 if(!ok){dropMech(o.mech);o.mech=null;return}if(!o.mech)o.mech=makeMech();o.mech.g.visible=o.root.visible;const eye=on?V().fromArray(o.st.h):V(s.p[0],s.p[1]+s.e,s.p[2]);
 poseMech(o.mech,{eye,yaw:s.y,E:Math.min(Math.max(s.e,2),6),on,hands:on?o.st.a.map(a=>({p:V().fromArray(a),q:new T.Quaternion().fromArray(a,3)})):null,f:s.f|0,k:Array.isArray(s.k)&&s.k.length===2&&s.k.every(a=>nums(a,2))?s.k:null,arm:!!s.arm,t:Array.isArray(s.t)&&s.t.length===2&&s.t.every(a=>nums(a,3))?s.t:null,c:s.c})}
 
