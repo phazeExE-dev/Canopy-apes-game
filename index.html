@@ -521,7 +521,10 @@ const from=h.ray.getWorldPosition(V()),dir=V(0,0,-1).applyQuaternion(h.ray.getWo
 const p=ghost.ok?hit:from.clone().addScaledVector(dir,3);if(ghost.ok)p.y+={Crate:.4,Torch:.8,Ball:.28,Banana:.2,Trampoline:.13}[ghost.type];ghost.m.position.copy(p);ghostMat.color.set(ghost.ok?0x39ff88:0xff4040);
 const down=!!b[0].pressed;if(b[5]&&b[5].pressed)return cancel();if(down&&!ghost.trig&&ghost.ok){spawnItem(ghost.type,p);cancel()}else if(ghost)ghost.trig=down}
 let last=0,time=0;reset();
-R.setAnimationLoop(ms=>{const dt=Math.min((ms-last)/1000,.033)||.011;last=ms;time+=dt;ripple.offset.x=time*.03;fall.offset.y=time*.9;const pp=petals.geometry.attributes.position;for(let i=0;i<pp.count;i++){let y=pp.getY(i)-dt*.5;if(y<0)y=10;pp.setY(i,y);pp.setX(i,pp.getX(i)+Math.sin(time+i)*dt*.3)}pp.needsUpdate=true;
+let lastErr='';
+function oops(e){console.error(e);const t=String(e&&e.message||e).slice(0,60);if(t===lastErr)return;lastErr=t;try{board.visible=true;page='home';msg='Error: '+t;paintBoard()}catch(x){}}
+addEventListener('unhandledrejection',e=>oops(e.reason));
+R.setAnimationLoop(ms=>{try{const dt=Math.min((ms-last)/1000,.033)||.011;last=ms;time+=dt;ripple.offset.x=time*.03;fall.offset.y=time*.9;const pp=petals.geometry.attributes.position;for(let i=0;i<pp.count;i++){let y=pp.getY(i)-dt*.5;if(y<0)y=10;pp.setY(i,y);pp.setX(i,pp.getX(i)+Math.sin(time+i)*dt*.3)}pp.needsUpdate=true;
 fx();R.xr.isPresenting?vrMove(dt):deskMove(dt);body();body();rig.updateMatrixWorld(true);lastHead=cam.getWorldPosition(V());extras(dt);npcStep(dt);itemStep(dt);soundStep(dt);if(rig.position.y<-10)reset();
-if(cycle&&admin()){clock+=dt;setDay(50-50*Math.cos(clock/(cycle*60)*6.283))}grabStep(dt);previewStep();fireStep();lobbyStep();glass.visible=cam.getWorldPosition(V()).distanceTo(glass.position)<8;pose();flies.position.y=Math.sin(time)*.3;R.render(S,cam)});
+if(cycle&&admin()){clock+=dt;setDay(50-50*Math.cos(clock/(cycle*60)*6.283))}grabStep(dt);previewStep();fireStep();lobbyStep();glass.visible=cam.getWorldPosition(V()).distanceTo(glass.position)<8;pose();flies.position.y=Math.sin(time)*.3}catch(e){oops(e)}R.render(S,cam)});
 </script></body></html>
