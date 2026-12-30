@@ -78,7 +78,7 @@ for(let i=0;i<900&&put.length<80;i++){const x=rnd(-77,77),z=rnd(-77,77);
 if(Math.abs(z-9)<6||clear.some(c=>Math.hypot(x-c[0],z-c[1])<c[2])||put.some(c=>Math.hypot(x-c[0],z-c[1])<8)||off(x,z,[8,-8],[30,-30])<5||off(x,z,[-8,-8],[-32,27])<5)continue;put.push([x,z]);tree(x,z,rnd(5,11))}}
 leaves.forEach((list,k)=>scatter(new T.IcosahedronGeometry(1,1),[0x2f8a55,0x48a857,0x8cc63f][k],list.length,(o,i)=>{o.position.copy(list[i]);o.rotation.set(rnd(0,3),rnd(0,6),0);o.scale.set(rnd(.8,1.4),rnd(.5,.9),rnd(.8,1.4))}).castShadow=true);
 // treehouse, bridge and stepping stumps
-block(-8,3.6,-8,5,.3,5,0xc98a4e);block(8,3.6,-8,5,.3,5,0xc98a4e);
+block(-8,3.6,-8.6,5,.3,6.2,0xc98a4e);block(8,3.6,-8,5,.3,5,0xc98a4e);
 for(let x=-5;x<=5;x+=1)block(x,3.55,-8,.85,.2,1.6,0xe0a866);
 for(const z of[-8.8,-7.2]){rod(V(-5.6,4.5,z),V(5.6,4.5,z),.04,0xd8c28f);for(let x=-5.5;x<=5.5;x+=2.2)rod(V(x,3.6,z),V(x,4.5,z),.06,0x7a4a2f)}
 block(-8,5.9,-10.3,4,.3,2.5,0xc0503e);
@@ -108,14 +108,14 @@ for(let i=0;i<8;i++){const a=i*.785;rod(V(Math.cos(a)*2.8,2.5,-36+Math.sin(a)*2.
 for(let i=0;i<20;i++){const a=1.57+i*.5,y=.7+i*.82,m=mesh(new T.CylinderGeometry(1.15,1,.35,10),0xc08a57,Math.cos(a)*4.9,y,-36+Math.sin(a)*4.9,S,bark);solid(m);rod(V(Math.cos(a)*2.6,y-1,-36+Math.sin(a)*2.6),m.position.clone(),.16,0x70442b);if(!(i%5))lamp(Math.cos(a)*5.7,y,-36+Math.sin(a)*5.7)}
 {const a=1.57+20*.5;block(Math.cos(a)*5,17,-36+Math.sin(a)*5,3.4,.35,3.4,0xc98a4e)}
 solid(mesh(new T.CylinderGeometry(3.6,3.2,.4,16),0xc98a4e,0,22.2,-36,S,wood));
-for(let i=0;i<4;i++){const a=i*1.571+.4;block(Math.cos(a)*3.9,17.8+i*1.3,-36+Math.sin(a)*3.9,1.8,.25,1.8,0xe0a866)}
+for(let i=0;i<4;i++){const a=i*1.571+.4;block(Math.cos(a)*3.9,17.8+i*1.3,-36+Math.sin(a)*3.9,1.8,.25,1.8,0xe0a866);rod(V(Math.cos(a)*2.4,16.6+i*1.3,-36+Math.sin(a)*2.4),V(Math.cos(a)*3.9,17.8+i*1.3,-36+Math.sin(a)*3.9),.16,0x70442b)}
 scatter(new T.IcosahedronGeometry(1,1),0x48a857,90,o=>{o.position.set(rnd(-9,9),rnd(24.5,30),-36+rnd(-9,9));o.scale.set(rnd(1.5,2.6),rnd(.8,1.4),rnd(1.5,2.6))}).castShadow=true;
 // treetop village
 const hut=(x,h,z)=>{solid(mesh(new T.CylinderGeometry(.6,.9,h,10),0x8a5636,x,h/2,z,S,bark));block(x,h,z,7,.3,7,0xc98a4e);for(const i of[-1.6,1.6])for(const k of[-2.8,-1])solid(rod(V(x+i,h,z+k),V(x+i,h+2.4,z+k),.11,0x7a4a2f));const c=mesh(new T.ConeGeometry(2.9,1.7,4),0xb4453a,x,h+3.2,z-1.9,S,wood);c.rotation.y=.785;solid(c);lamp(x+3,h,z+3)};
 const huts=[[36,3.6,-36],[52,6,-40],[62,8,-56],[46,9.5,-62]];huts.forEach(p=>hut(...p));
 huts.slice(1).forEach((p,i)=>bridge(V(huts[i][0],huts[i][1],huts[i][2]),V(...p)));
 bridge(V(10.5,3.6,-9.5),V(33,3.6,-33));bridge(V(-10.5,3.6,-7),V(-32,4.6,26));
-for(let i=0;i<8;i++)block(34-i*.3,.25+i*.44,-27+(7-i)*1.1,1.8,.3,1,0xe0a866);
+for(let i=0;i<8;i++){const x=34-i*.3,y=.25+i*.44,z=-27+(7-i)*1.1;block(x,y,z,1.8,.3,1,0xe0a866);if(i)for(const k of[-.7,.7])solid(rod(V(x+k,0,z),V(x+k,y,z),.1,0x7a4a2f))}
 // river bridges
 for(const x of[-20,25])for(let i=0;i<9;i++){const t=i/8;block(x,.2+Math.sin(t*Math.PI)*1.3,5+t*8,2.4,.25,1.15,0xc98a4e);if(!i||i===8||i===4)for(const k of[-1.25,1.25])rod(V(x+k,0,5+t*8),V(x+k,1.2+Math.sin(t*Math.PI)*1.3,5+t*8),.09,0x7a4a2f)}
 // old stone temple
@@ -140,7 +140,7 @@ rod(V(58,21,55),V(58,24,55),.07,0x7a4a2f);mesh(new T.BoxGeometry(1.2,.7,.05),0xf
 block(-35,.05,30,13,.1,13,0xc0503e);
 for(const[x,z]of[[-39,26],[-31,26],[-39,34],[-31,34]]){block(x,.35,z,1.6,.6,1,0xc98a4e);lamp(x,.6,z)}
 block(-32,4.6,27,4,.3,4,0xc98a4e);solid(mesh(new T.CylinderGeometry(.5,.7,4.5,10),0x8a5636,-32,2.25,27,S,bark));
-for(let i=0;i<9;i++)block(-27.5-i*.35,.3+i*.5,33-i*.6,1.6,.3,1,0xe0a866);
+for(let i=0;i<9;i++){const x=-27.5-i*.35,y=.3+i*.5,z=33-i*.6;block(x,y,z,1.6,.3,1,0xe0a866);if(i)for(const k of[-.6,.6])solid(rod(V(x+k,0,z),V(x+k,y,z),.1,0x7a4a2f))}
 // path lamps
 for(const[x,z]of[[3,-14],[-3,-22],[3,-28],[14,3],[30,5],[38,12],[-14,13],[-24,20],[25,15],[-20,3],[-40,-40],[45,45]])lamp(x,0,z);
 const dot=document.createElement('canvas');dot.width=dot.height=64;{const g=dot.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.25,'#fff9');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64)}
@@ -184,7 +184,7 @@ cx.fillStyle='#fff4dc';cx.font='600 24px sans-serif';cx.fillText(label,256,226);
 const l=document.createElement('p');l.textContent=label;box.appendChild(l);const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=100;sl.value=day;sl.disabled=!admin();sl.style.width='100%';sl.oninput=()=>{if(admin())day=+sl.value};sl.onchange=()=>draw();box.appendChild(sl)}
 if(tab==='World'&&admin()){const label='Day cycle: '+(cycle?cycle+' min':'off')+(admin()?'':' (host only)'),fn=()=>{if(!admin())return;cycle={0:5,5:10,10:20,20:40,40:0}[cycle];clock=Math.acos(1-day/50)/6.283*cycle*60||0;draw()};pill(10,370,492,80,label,!!cycle,fn,26);html(box,label,!!cycle,fn)}
 if(tab==='Console'){[['Turn: '+O.turn,()=>{O.turn=O.turn==='snap'?'smooth':'snap'}],['Turn speed: '+O.ts,()=>{O.ts=O.ts>=180?60:O.ts+30}],[micOff?'Mic: muted':'Mic: on',()=>setMic(micOff)],[deaf?'Voices: off':'Voices: on',()=>{deaf=!deaf}],...(roomPublic?[]:[['Menu board',openBoard]])].forEach(([label,act],i)=>{const fn=()=>{act();keep();draw()};pill(10,92+i*84,492,76,label,false,fn,28);html(box,label,false,fn)})}
-if(tab==='People'){let y=92;pill(330,440,172,60,'Leave',false,()=>{leave();say('You left the room.')},22);html(box,'Leave room',false,()=>{leave();say('You left the room.')});cx.fillStyle='#fff4dc';cx.textAlign='left';cx.fillText('Room '+room,16,420);if(myMod){pill(10,440,300,60,'Mod panel',openMod,22);html(box,'Mod panel',false,openMod)}pill(320,440,180,60,'Sounds',openSounds,22);html(box,'Sounds (keys 1-6)',false,openSounds);const say2=(t,x,y)=>{cx.fillStyle='#fff4dc';cx.font='600 22px sans-serif';cx.textAlign='left';cx.fillText(t,x,y,170)};
+if(tab==='People'){let y=92;pill(330,440,172,60,'Leave',false,()=>{leave();say('You left the room.')},22);html(box,'Leave room',false,()=>{leave();say('You left the room.')});cx.fillStyle='#fff4dc';cx.textAlign='left';cx.fillText('Room '+room,16,420);if(myMod){pill(10,440,150,60,'Mod',openMod,22);html(box,'Mod panel',false,openMod)}pill(170,440,150,60,'Sounds',openSounds,22);html(box,'Sounds (keys 1-6)',false,openSounds);const say2=(t,x,y)=>{cx.fillStyle='#fff4dc';cx.font='600 22px sans-serif';cx.textAlign='left';cx.fillText(t,x,y,170)};
 if(!others.size){say2('No friends here yet.',16,130);box.appendChild(document.createTextNode('No friends here yet.'))}
 others.forEach((o,id)=>{if(o.inv)return;const acts=[[muted.has(id)?'Unmute':'Mute',muted.has(id),()=>{muted.delete(id)||muted.add(id)}],[blocked.has(id)?'Unblock':'Block',blocked.has(id),()=>toggleBlock(id)]];if(peer&&isHost)acts.push(['Kick',false,()=>kick(id)]);
 say2(o.name,12,y+26);const row=document.createElement('div');row.textContent=o.name;box.appendChild(row);
@@ -204,11 +204,15 @@ function handModel(side){const g=new T.Group(),joints=[];ball(g,fur,0,.005,.025,
 const seg=(p,x,y,z,len,r0,r1,m)=>{const j=new T.Group();j.position.set(x,y,z);p.add(j);mesh(new T.CylinderGeometry(r1,r0,len,10).rotateX(-Math.PI/2).translate(0,0,-len/2),m,0,0,0,j);ball(j,m,0,0,0,r0);joints.push(j);return j};
 for(let k=0;k<4;k++){const x=(k-1.5)*.034,l=k===0||k===3?.038:.046,a=seg(g,x,0,-.035,l,.022,.019,fur),b=seg(a,0,0,-l,l*.85,.019,.016,skin);ball(b,skin,0,0,-l*.85,.013);ball(b,pupil,0,.01,-l*.82,.008,1,.4,1.4)}
 const t=new T.Group();t.position.set(-side*.055,-.01,.02);t.rotation.y=side*.8;g.add(t);const a=seg(t,0,0,0,.048,.025,.02,fur),b=seg(a,0,0,-.048,.038,.02,.015,skin);ball(b,skin,0,0,-.038,.015);g.userData.joints=joints;return g}
+const silver=new T.MeshStandardMaterial({color:0x9a9592,roughness:1}),iris=new T.MeshBasicMaterial({color:0x6b3a14}),lip=new T.MeshStandardMaterial({color:0x2a1c19,roughness:.8});
 function avatar(parent,withHead){const root=new T.Group();parent.add(root);const body=new T.Group(),head=new T.Group();root.add(body,head);
-ball(body,fur,0,-.42,.06,.23,1.25,1,.9);ball(body,skin,0,-.43,-.08,.16,1.15,1,.55);ball(body,fur,0,-.66,.08,.17,1,1,.9);
-if(withHead){ball(head,fur,0,.02,.04,.17);ball(head,fur,0,.15,.07,.1,.8,1,1);ball(head,skin,0,-.01,-.09,.12,1.05,1,.6);ball(head,skin,0,-.07,-.14,.08,1.2,.8,.9);ball(head,fur,0,.07,-.14,.05,2.4,.55,.8);
-for(const x of[-1,1]){ball(head,eye,x*.05,.025,-.158,.024);ball(head,pupil,x*.05,.025,-.18,.011);ball(head,pupil,x*.028,-.055,-.212,.012);ball(head,skin,x*.175,.02,.03,.048,.5,1,1)}}
-const arms=[-1,1].map(side=>{const hand=handModel(side);root.add(hand);return{side,hand,parts:[0,1].map(i=>mesh(new T.CylinderGeometry(i?.05:.08,i?.075:.065,1,10),fur,0,0,0,root)),joint:ball(root,fur,0,0,0,.067),sh:ball(root,fur,0,0,0,.11)}});
+ball(body,fur,0,-.38,.06,.23,1.4,.95,.95);ball(body,fur,0,-.57,.08,.19,1.05,1.05,.95);ball(body,fur,0,-.73,.09,.16,1.15,.85,1);
+ball(body,silver,0,-.45,.17,.17,1.15,1.25,.6);ball(body,skin,0,-.58,-.06,.13,1,1.15,.55);
+for(const x of[-1,1]){ball(body,skin,x*.11,-.39,-.1,.12,1.05,.8,.5);ball(body,fur,x*.12,-.84,.07,.095,1,1.3,1);ball(body,fur,x*.14,-.96,.03,.072);ball(body,skin,x*.15,-1.01,-.04,.065,1,.55,1.5)}
+if(withHead){ball(head,fur,0,.02,.04,.17,1.05,1,1);ball(head,fur,0,.14,.07,.11,.75,1.05,1.15);ball(head,skin,0,0,-.095,.12,1.1,1,.55);
+ball(head,skin,0,-.075,-.135,.09,1.2,.8,.95);ball(head,lip,0,-.108,-.2,.04,1.6,.18,.5);ball(head,skin,0,-.035,-.19,.04,1.3,.8,.8);ball(head,fur,0,.07,-.135,.052,2.5,.55,.85);
+for(const x of[-1,1]){ball(head,eye,x*.05,.025,-.155,.025,1.1,.9,1);ball(head,iris,x*.048,.023,-.175,.014);ball(head,pupil,x*.048,.023,-.187,.008);ball(head,eye,x*.043,.03,-.194,.003);ball(head,pupil,x*.022,-.038,-.224,.011,1,.7,.6);ball(head,fur,x*.14,-.04,-.01,.065,.7,1.2,1);ball(head,fur,x*.165,.035,.03,.052,.55,1,1);ball(head,skin,x*.185,.035,.022,.032,.5,1,1)}}
+const arms=[-1,1].map(side=>{const hand=handModel(side);root.add(hand);ball(hand,fur,0,0,.075,.062,1.1,.85,1);return{side,hand,parts:[0,1].map(i=>mesh(new T.CylinderGeometry(i?.085:.082,i?.052:.075,1,12),fur,0,0,0,root)),joint:ball(root,fur,0,0,0,.08),sh:ball(root,fur,0,0,0,.135)}});
 return{body,head,arms}}
 const avs=[avatar(S,true)];avs[0].head.visible=false;avs[0].body.parent.traverse(o=>o.castShadow=false);
 for(const x of[-1.3,1.3])solid(mesh(new T.CylinderGeometry(.09,.11,2.6,8),0x8a5636,x,1.3,-5));mesh(new T.BoxGeometry(2.9,.18,.18),0xc98a4e,0,2.65,-5);
@@ -498,14 +502,17 @@ let members=[],bans=[],who=null,len=null;const LEN=[['10 min',10],['1 hour',60],
 let hold=0,modBusy=false;
 async function openMod(){if(modBusy)return;modBusy=true;panel.visible=false;$('mods').style.display='none';board.visible=true;hold=time+.6;members=[];go('mod');msg='Loading…';paintBoard();try{const r=await api('/members',{code:room});members=Array.isArray(r.members)?r.members.filter(m=>m&&m.ticket).slice(0,10):[];msg=r.error||''}catch(e){msg='Could not load players'}modBusy=false;hold=time+.6;if(page==='mod')paintBoard()}
 async function act(path,data){const r=await api(path,data);await openMod();msg=r.error||'Done';paintBoard()}
-function modPage(){const shut=()=>btn(20,410,150,55,'Close',()=>{board.visible=false});
-if(page==='mod'){text('Moderator',320,35,30);members.forEach((m,i)=>btn(20+(i%2)*310,70+Math.floor(i/2)*66,290,58,m.name+(m.ticket===ticket?' (you)':''),()=>{if(m.ticket!==ticket){who=m;go('who')}}));shut();
-btn(185,410,215,55,'Invisible: '+(inv?'on':'off'),()=>{inv=!inv;setMic(!inv);paintBoard()});btn(415,410,205,55,'Ban list',async()=>{const r=await api('/bans');bans=r.bans||[];go('bans')})}
-if(page==='who'){text(who.name,320,35,30);const o=[...others].find(([,o])=>o.tk&&who.ticket.startsWith(o.tk));
-if(o)btn(20,70,290,58,muted.has(o[0])?'Unmute for me':'Mute for me',()=>{muted.delete(o[0])||muted.add(o[0]);paintBoard()});btn(330,70,290,58,'Kick',()=>act('/kick',{ticket:who.ticket}));
-LEN.forEach((l,i)=>btn(20+(i%2)*310,150+Math.floor(i/2)*70,290,60,'Ban '+l[0],()=>{len=l;go('sure')}));btn(20,410,150,55,'Back',openMod)}
-if(page==='sure'){text('Ban '+who.name+': '+len[0]+'?',320,120,30);btn(120,200,400,70,'Yes, ban',()=>act('/ban',{ticket:who.ticket,minutes:len[1]}));btn(120,300,400,70,'No',()=>go('who'))}
-if(page==='bans'){text('Tap a name to unban',320,35,26);bans.slice(0,5).forEach((b,i)=>btn(40,70+i*64,560,56,b.name,()=>act('/unban',{number:b.number})));btn(20,410,150,55,'Back',openMod)}}
+function tile(x,y,w,h,label,c,fn){bx.fillStyle=c;bx.beginPath();bx.roundRect(x,y,w,h,14);bx.fill();text(label,x+w/2,y+h/2,24,w-20);keys2.push({x,y,w,h,fn})}
+function modPage(){if(!['mod','who','sure','bans'].includes(page))return;
+const G1='#2b4a42',RED='#a8432f',AMB='#8a6420',to=p=>{hold=time+.4;go(p)},head=t=>{bx.fillStyle='#1f4038';bx.fillRect(0,0,640,66);bx.fillStyle='#ffb547';bx.fillRect(0,66,640,4);text(t,320,34,30)};
+const close=()=>tile(20,412,150,54,'Close',G1,()=>{board.visible=false}),back=fn=>tile(20,412,150,54,'Back',G1,fn);
+if(page==='mod'){head('Moderator  ('+members.length+' here)');members.forEach((m,i)=>{const x=20+(i%2)*306,y=80+Math.floor(i/2)*60,me=m.ticket===ticket;tile(x,y,294,52,String(m.name||'Ape')+(me?' (you)':''),me?'#1f4038':G1,()=>{if(!me){who=m;to('who')}});bx.fillStyle=me?'#ffb547':'#5ee08a';bx.beginPath();bx.arc(x+22,y+26,8,0,7);bx.fill()});
+if(!members.length&&!msg)text('Nobody to show',320,200,26);close();tile(180,412,100,54,'Retry',G1,openMod);tile(290,412,180,54,inv?'Invisible: on':'Invisible: off',inv?AMB:G1,()=>{inv=!inv;setMic(!inv);hold=time+.4;paintBoard()});tile(480,412,140,54,'Ban list',G1,async()=>{const r=await api('/bans');bans=r.bans||[];to('bans');msg=r.error||'';paintBoard()})}
+if(page==='who'){head(String(who.name||'Ape'));const o=[...others].find(([,o])=>o.tk&&String(who.ticket).startsWith(o.tk));
+if(o)tile(20,84,294,56,muted.has(o[0])?'Unmute for me':'Mute for me',G1,()=>{muted.delete(o[0])||muted.add(o[0]);hold=time+.4;paintBoard()});tile(326,84,294,56,'Kick',AMB,()=>act('/kick',{ticket:who.ticket}));text('Ban for how long?',320,170,24);
+LEN.forEach((l,i)=>tile(20+(i%3)*204,196+Math.floor(i/3)*70,192,58,l[0],RED,()=>{len=l;to('sure')}));back(openMod)}
+if(page==='sure'){head('Are you sure?');text('Ban '+who.name+': '+len[0],320,140,30);tile(120,190,400,70,'Yes, ban',RED,()=>act('/ban',{ticket:who.ticket,minutes:len[1]}));tile(120,285,400,70,'No, go back',G1,()=>to('who'))}
+if(page==='bans'){head('Ban list: tap to unban');bans.slice(0,5).forEach((b,i)=>tile(40,82+i*60,560,52,String(b.name),G1,()=>act('/unban',{number:b.number})));if(!bans.length)text('No bans',320,200,26);back(openMod)}}
 function lobbyStep(){if(board.visible&&panel.visible){panel.visible=false;$('mods').style.display='none'}if(banned2&&banned2.until&&Date.now()>banned2.until){banned2=null;msg='';paintBoard()}if(inRoom&&!peer){inRoom=false;ticket=null;api('/leave');for(const n in M)M[n]=n==='Sound';panel.visible=false;$('mods').style.display='none';board.visible=true;Object.assign(C,{speed:1,jump:1,gravity:1,arms:1,size:1,volume:1});reset();cycle=0;if(inv){inv=false;setMic(true)}page='home';msg=$('net').textContent;paintBoard()}
 if(!board.visible||!R.xr.isPresenting)return;const L=hands.find(h=>h.src&&h.src.handedness==='left');if(L&&board.parent!==L.c){L.c.add(board);board.position.set(.05,.2,-.05);board.rotation.set(-.5,0,0);board.scale.setScalar(.55)}if(!board.parent)return;board.updateWorldMatrix(true,false);hands.forEach((h,i)=>{if(!h.src||board.parent===h.c)return;const l=board.worldToLocal(V(0,-.01,-.12).applyQuaternion(h.c.getWorldQuaternion(new T.Quaternion())).add(h.c.getWorldPosition(V())));
 const px=(l.x/.8+.5)*640,py=(.5-l.y/.6)*480,k=Math.abs(l.z)<.04?keys2.find(c=>px>c.x&&px<c.x+c.w&&py>c.y&&py<c.y+c.h):null,id=k?k.x+','+k.y:'';if(k&&pressed[i]!==id&&time>hold){sfx.click();k.fn()}pressed[i]=id})}
