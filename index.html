@@ -387,13 +387,13 @@ n.phase=(n.phase||0)+sp*dt*5;const a=[-1,1].map(side=>{const sw=Math.sin(n.phase
 apply(n.av,{h:[...head.toArray(),...q.toArray()],a,k:1})}hitKind=kind}
 
 // lobby: every menu is a board inside the world, pressed with a finger
-const API='https://canopy-apes-helper.newname.workers.dev';
+const API='https://canopy-apes-helper.httpscanopy-apes-helpernewnameworkersdev.workers.dev';
 const stored=(k,make)=>{let v;try{v=localStorage.getItem(k)}catch(e){}if(!v){v=make();try{localStorage.setItem(k,v)}catch(e){}}return v};
 const key=stored('apeKey',()=>crypto.randomUUID()+crypto.randomUUID()),device=stored('apeDevice',()=>crypto.randomUUID());
 async function api(path,data={}){try{const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,name:$('name').value,...data}),signal:AbortSignal.timeout(8000)});return await r.json()}catch(e){return{error:'Server not reached'}}}
-let ticket=null,roomMax=8,inRoom=false,page='intro',rooms=[],typed='',msg='Loading…',ready=false,busy=false,pub=false,size=8,pass='',pending='',roomPublic=false,pressed=[];
+let ticket=null,roomMax=8,inRoom=false,page='home',rooms=[],typed='',msg='Made with AI. May have bugs.',busy=false,pub=false,size=8,pass='',pending='',roomPublic=false,pressed=[];
 const bc=document.createElement('canvas');bc.width=640;bc.height=480;const bx=bc.getContext('2d'),btex=new T.CanvasTexture(bc);
-const board=new T.Mesh(new T.PlaneGeometry(.8,.6),new T.MeshBasicMaterial({map:btex,side:T.DoubleSide,fog:false}));board.position.set(0,1.25,-.65);S.add(board);
+const board=new T.Mesh(new T.PlaneGeometry(.8,.6),new T.MeshBasicMaterial({map:btex,side:T.DoubleSide,fog:false}));
 let keys2=[];
 function btn(x,y,w,h,label,fn){bx.fillStyle='#2b4a42';bx.fillRect(x,y,w,h);text(label,x+w/2,y+h/2,24,w-8);keys2.push({x,y,w,h,fn})}
 function text(t,x,y,px=24,w=600){bx.fillStyle='#fff4dc';bx.font='600 '+px+'px sans-serif';bx.textAlign='center';bx.textBaseline='middle';bx.fillText(t,x,y,w)}
@@ -404,7 +404,6 @@ if(r.error==='password'){pending=code;typed='';go('pw');msg=pw?'Wrong password':
 if(r.ticket&&host&&pass&&!r.locked){api('/leave');r.ticket=null;r.error='Update the helper code first'}
 if(!r.ticket){msg=r.error;return paintBoard()}ticket=r.ticket;roomMax=host?size:r.max||8;roomPublic=host?pub:!!r.public;start(host,code);if(peer){inRoom=true;board.visible=false}}
 function paintBoard(){keys2=[];bx.fillStyle='#10231f';bx.fillRect(0,0,640,480);const back=()=>btn(20,410,150,55,'Back',()=>go('home'));
-if(page==='intro'){text('Canopy Apes',320,130,54);text('Made with AI. May have bugs.',320,220);if(ready)btn(220,320,200,70,'Start',()=>go('home'));else text('Loading…',320,350)}
 if(page==='home'){text(inRoom?'Menu':'Lobby',320,40,34);const items=[['Settings',()=>go('set')],['Node code',()=>go('nodes')],['Console',()=>{typed='';go('con')}],['Controls',()=>go('help')],['Privacy',()=>go('priv')]];
 if(!inRoom)items.unshift(['Server list',list],['Create server',()=>go('make')],['Join with code',()=>{typed='';go('code')}],['Name: '+$('name').value,()=>{typed='';go('name')}]);else items.push(['Close',()=>{board.visible=false}]);
 items.forEach(([l,f],i)=>btn(20+(i%2)*310,75+Math.floor(i/2)*66,290,58,l,f))}
@@ -427,11 +426,11 @@ function chain(t){const out=[];let n=G.nodes.find(x=>x.type===t);while(n&&!out.i
 function addStep(){if(G.nodes.length<15){let c=chain(pick.on);if(!c.length){c=[{id:Date.now(),type:pick.on,x:20,y:20}];G.nodes.push(c[0])}const last=c[c.length-1],n={id:Date.now()+1,type:pick.act,x:last.x+210,y:last.y};if(n.type==='mod')n.arg=pick.mod;G.nodes.push(n);G.wires.push([last.id,n.id]);save()}paintBoard()}
 function openBoard(){if(roomPublic)return;panel.visible=false;$('mods').style.display='none';board.visible=true;page='home';msg='';paintBoard()}
 function lobbyStep(){if(inRoom&&!peer){inRoom=false;ticket=null;api('/leave');for(const n in M)M[n]=n==='Sound';panel.visible=false;$('mods').style.display='none';board.visible=true;Object.assign(C,{speed:1,jump:1,gravity:1,arms:1,size:1,volume:1});reset();page='home';msg=$('net').textContent;paintBoard()}
-if(!board.visible||!R.xr.isPresenting)return;const L=page!=='intro'&&hands.find(h=>h.src&&h.src.handedness==='left');if(L&&board.parent!==L.c){L.c.add(board);board.position.set(.05,.2,-.05);board.rotation.set(-.5,0,0);board.scale.setScalar(.55)}board.updateWorldMatrix(true,false);hands.forEach((h,i)=>{if(!h.src||board.parent===h.c)return;const l=board.worldToLocal(V(0,-.01,-.12).applyQuaternion(h.c.getWorldQuaternion(new T.Quaternion())).add(h.c.getWorldPosition(V())));
+if(!board.visible||!R.xr.isPresenting)return;const L=hands.find(h=>h.src&&h.src.handedness==='left');if(L&&board.parent!==L.c){L.c.add(board);board.position.set(.05,.2,-.05);board.rotation.set(-.5,0,0);board.scale.setScalar(.55)}if(!board.parent)return;board.updateWorldMatrix(true,false);hands.forEach((h,i)=>{if(!h.src||board.parent===h.c)return;const l=board.worldToLocal(V(0,-.01,-.12).applyQuaternion(h.c.getWorldQuaternion(new T.Quaternion())).add(h.c.getWorldPosition(V())));
 const px=(l.x/.8+.5)*640,py=(.5-l.y/.6)*480,k=Math.abs(l.z)<.04?keys2.find(c=>px>c.x&&px<c.x+c.w&&py>c.y&&py<c.y+c.h):null,id=k?k.x+','+k.y:'';if(k&&pressed[i]!==id){sfx.click();k.fn()}pressed[i]=id})}
 setInterval(async()=>{if(!peer||!ticket)return;const r=await api('/ping',{code:room,ticket});if(r.ban){leave();return say('You are banned.')}if(isHost&&r.allowed){const ok=new Set(r.allowed.map(m=>m.ticket));conns.filter(c=>!ok.has(c.t)).forEach(c=>c.close())}},20000);
 $('mic').onclick=()=>{audio();getMic()};
-paintBoard();api('/hello').then(r=>{ready=true;if(r.error||r.ban){page='intro';msg=r.ban?'You are banned from servers.':r.error}paintBoard()});
+paintBoard();api('/hello').then(r=>{if(r.error||r.ban){msg=r.ban?'You are banned from servers.':r.error}paintBoard()});
 
 let last=0,time=0;reset();
 R.setAnimationLoop(ms=>{const dt=Math.min((ms-last)/1000,.033)||.011;last=ms;time+=dt;ripple.offset.x=time*.03;fall.offset.y=time*.9;const pp=petals.geometry.attributes.position;for(let i=0;i<pp.count;i++){let y=pp.getY(i)-dt*.5;if(y<0)y=10;pp.setY(i,y);pp.setX(i,pp.getX(i)+Math.sin(time+i)*dt*.3)}pp.needsUpdate=true;
