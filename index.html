@@ -162,8 +162,8 @@ for(const[g,m]of lamps){m.map=soft;S.add(new T.Points(g,m))}
 R.shadowMap.needsUpdate=true;
 
 const M={Fly:false,'Speed boost':false,'Super jump':false,'Low gravity':false,'Hand platforms':false,'Long arms':false,'Giant mode':false,'Bouncy':false,'Grapple':false,'Rainbow fur':false,'Tiny mode':false,'Slow motion':false,'No clip':false,'Jetpack':false,'Trail':false,'Teleport':false,'Sound':true,'Manipulator arms':false,'HUD':true,'Canopy open':false,'Headlights':false,'Thrusters':false,'Turbo':false,'Night vision':false};
-const MECH=2.6,mech={on:false,out:false,model:null,x:0,y:0,z:0,yaw:0,eye:4.2,real:1.6,t:[[-1.1,-1.8,-2.4],[1.1,-1.8,-2.4]],grip:[0,0],stick:[[0,0],[0,0]],thrust:false,was:[false,false],hold:[null,null],armed:false};
-const names=[...Object.keys(M),'Reset position','Spawn NPC','Clear NPCs','Banana','Ball','Crate','Torch','Trampoline','Clear items','Spawn mech','Despawn mech','Get in / out','Banana job','Hand in'];
+const MECH=2.6,mech={on:false,out:false,model:null,x:0,y:0,z:0,yaw:0,eye:4.2,kind:0,real:1.6,t:[[-1.1,-1.8,-2.4],[1.1,-1.8,-2.4]],grip:[0,0],stick:[[0,0],[0,0]],thrust:false,was:[false,false],hold:[null,null],armed:false};
+const names=[...Object.keys(M),'Reset position','Spawn NPC','Clear NPCs','Banana','Ball','Crate','Torch','Trampoline','Clear items','Spawn mech','Despawn mech','Get in / out','Banana job','Hand in','Warden','Spectre'];
 const TABS={Move:['Fly','Speed boost','Super jump','Low gravity','Long arms','Grapple','Jetpack','Teleport'],Body:['Giant mode','Tiny mode','Rainbow fur','Trail','No clip','Bouncy','Hand platforms','Reset position'],World:['Slow motion','Sound'],Spawn:['Spawn NPC','Clear NPCs','Banana','Ball','Crate','Torch','Trampoline','Clear items'],Mech:['Spawn mech','Despawn mech','Get in / out','Banana job','Hand in','Manipulator arms','HUD','Canopy open','Headlights','Thrusters','Turbo','Night vision'],Console:[],People:[]};let tab='Move',cells=[];
 const O={turn:'snap',ts:90};try{const o=JSON.parse(localStorage.getItem('apeOpts'));if(o){if(o.turn==='smooth')O.turn='smooth';if(o.ts>=30&&o.ts<=240)O.ts=o.ts}}catch(e){}
 const keep=()=>{try{localStorage.setItem('apeOpts',JSON.stringify(O))}catch(e){}};
@@ -173,12 +173,13 @@ let peer=null,isHost=false,room='',mic=null,micOff=false,deaf=false,silent=null;
 const admin=()=>!peer||isHost;
 function setDay(v){v=Math.round(Math.min(100,Math.max(0,v)));if(v===day)return;day=v;if(tab==='World')draw()}
 const cv=document.createElement('canvas');cv.width=512;cv.height=512;const cx=cv.getContext('2d'),tex=new T.CanvasTexture(cv);
-const panel=new T.Mesh(new T.PlaneGeometry(.36,.36),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));panel.visible=false;
+const panel=new T.Mesh(new T.PlaneGeometry(.36,.36),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,transparent:true,depthTest:false,depthWrite:false,fog:false}));panel.visible=false;panel.renderOrder=20;
 function pill(x,y,w,h,label,on,fn,size=24){cx.fillStyle=on?'#ffb547':'#2b4a42';cx.beginPath();cx.moveTo(x+16,y);for(const[a,b,c,d]of[[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y],[x,y,x+w,y]])cx.arcTo(a,b,c,d,16);cx.fill();cx.fillStyle=on?'#17332e':'#fff4dc';cx.font='600 '+size+'px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(label,x+w/2,y+h/2);cells.push({x,y,w,h,fn})}
-function draw(){cells=[];cx.fillStyle='#10231f';cx.fillRect(0,0,512,512);const box=$('mods');box.innerHTML='';const bar=document.createElement('div');bar.className='tabs';box.appendChild(bar);
+const MECHS=['Warden','Spectre'],MECH_T=['Manipulator arms','HUD','Canopy open','Headlights','Thrusters','Turbo','Night vision'];
+function draw(){TABS.Mech=mech.on?['Get in / out',...MECH_T,'Banana job','Hand in']:[...MECHS,'Spawn mech','Despawn mech','Get in / out','Banana job','Hand in'];cells=[];cx.fillStyle='#10231f';cx.fillRect(0,0,512,512);const box=$('mods');box.innerHTML='';const bar=document.createElement('div');bar.className='tabs';box.appendChild(bar);
 const html=(p,label,on,fn)=>{const b=document.createElement('button');b.textContent=label;if(on)b.className='on';b.onclick=()=>{fn();b.blur()};p.appendChild(b)};
 Object.keys(TABS).forEach((t,i)=>{const go=()=>{tab=t;sfx.click&&sfx.click();draw()};pill(4+i*72.3,10,69,64,t,t===tab,go,16);html(bar,t,t===tab,go)});
-TABS[tab].forEach((n,i)=>{const fn=()=>toggle(names.indexOf(n));const tall=TABS[tab].length<=8;const big=TABS[tab].length>10;pill(10+(i%2)*249,92+Math.floor(i/2)*(tall?104:big?69:83),243,tall?94:big?63:76,n,!!M[n],fn,tall?26:23);html(box,n,!!M[n],fn)});
+TABS[tab].forEach((n,i)=>{const fn=()=>toggle(names.indexOf(n));const tall=TABS[tab].length<=8;const big=TABS[tab].length>10;const sel=!!M[n]||n===MECHS[mech.kind];pill(10+(i%2)*249,92+Math.floor(i/2)*(tall?104:big?69:83),243,tall?94:big?63:76,n,sel,fn,tall?26:23);html(box,n,sel,fn)});
 if(tab==='World'&&admin()){const label='Time of day '+day+(admin()?'':' (host only)');
 pill(10,196,492,110,'',false,()=>{});const c=cells[cells.length-1];if(admin())c.drag=px=>setDay((px-30)/4.52);
 cx.fillStyle='#fff4dc';cx.font='600 24px sans-serif';cx.fillText(label,256,226);cx.fillStyle='#10231f';cx.fillRect(30,260,452,16);cx.fillStyle='#ffb547';cx.fillRect(30,260,4.52*day,16);cx.fillRect(22+4.52*day,248,16,40);cx.fillText('Night',60,330);cx.fillText('Sunset',256,330);cx.fillText('Day',460,330);
@@ -195,7 +196,7 @@ function toggleBlock(id){const o=others.get(id);if(blocked.delete(id)){if(o)o.ro
 function kick(id){const c=conns.find(c=>c.peer===id);if(!c||!isHost)return;banned.add(c.d);if(c.open)c.send({kicked:1});conns=conns.filter(x=>x!==c);hang(id);drop(id);conns.forEach(o=>o.open&&o.send({gone:id}));setTimeout(()=>c.close(),300)}
 function setMic(on){micOff=!on;if(mic)mic.getAudioTracks()[0].enabled=on}
 const vel=V(),reset=()=>{rig.position.set(0,R.xr.isPresenting?.2:1.6,0);vel.set(0,0,0);hands.forEach(h=>h.a=null)};
-function toggle(i){const n=names[i];if(!peer&&n!=='Sound')return;if(n in M)M[n]=!M[n];else if(n==='Spawn NPC')spawnNpc();else if(n==='Clear NPCs')clearNpcs();else if(n==='Clear items')clearItems();else if(n==='Spawn mech')spawnMech();else if(n==='Despawn mech')despawnMech();else if(n==='Get in / out'){if(mech.on)leaveMech();else if(mech.out&&Math.hypot(cam.getWorldPosition(V()).x-mech.x,cam.getWorldPosition(V()).z-mech.z)<8)boardMech()}else if(n==='Banana job')startJob();else if(n==='Hand in')handIn();else if(TABS.Spawn.includes(n)){if(R.xr.isPresenting)preview(n);else spawnItem(n)}else reset();sfx.click&&sfx.click(n in M&&!M[n]);draw()}
+function toggle(i){const n=names[i];if(!peer&&n!=='Sound')return;if(n in M)M[n]=!M[n];else if(MECHS.includes(n))pickMech(MECHS.indexOf(n));else if(n==='Spawn NPC')spawnNpc();else if(n==='Clear NPCs')clearNpcs();else if(n==='Clear items')clearItems();else if(n==='Spawn mech')spawnMech();else if(n==='Despawn mech')despawnMech();else if(n==='Get in / out'){if(mech.on)leaveMech();else if(mech.out&&Math.hypot(cam.getWorldPosition(V()).x-mech.x,cam.getWorldPosition(V()).z-mech.z)<8)boardMech()}else if(n==='Banana job')startJob();else if(n==='Hand in')handIn();else if(TABS.Spawn.includes(n)){if(R.xr.isPresenting)preview(n);else spawnItem(n)}else reset();sfx.click&&sfx.click(n in M&&!M[n]);draw()}
 function menu(){if(!peer||board.visible){if(page!=='intro')board.visible=peer?false:!board.visible;return}panel.visible=!panel.visible;$('mods').style.display=panel.visible?'block':'none'}
 
 const fur=new T.MeshStandardMaterial({color:0x3d332f,roughness:1}),skin=new T.MeshStandardMaterial({color:0x8a6a5a,roughness:.8});
@@ -227,7 +228,7 @@ const yawOf=q=>new T.Quaternion().setFromAxisAngle(V(0,1,0),new T.Euler().setFro
 function myState(){rig.updateMatrixWorld(true);const k=scaleK(),hp=cam.getWorldPosition(V()),hq=cam.getWorldQuaternion(new T.Quaternion()),yq=yawOf(hq);
 const a=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right'));let p,q;
 if(R.xr.isPresenting&&h){p=reach(h.c.getWorldPosition(V()));q=h.c.getWorldQuaternion(new T.Quaternion())}else{p=V(side*.34,-.5+Math.sin(time*8+side)*Math.min(vel.length(),5)*.012,-.45).multiplyScalar(k).applyQuaternion(yq).add(hp);q=yq}
-return[...p.toArray(),...q.toArray()]});const c=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right')),b=h&&h.src.gamepad&&h.src.gamepad.buttons;return b?Math.max(b[0]?b[0].value:0,b[1]?b[1].value:0):.15});return{f:myFire,lk:myFire&&fireLock[myFire],it:items.map(i=>[TABS.Spawn.indexOf(i.type),...i.g.position.toArray().map(v=>Math.round(v*100)/100)]),h:[...hp.toArray(),...hq.toArray()],a,k,c,n:$('name').value,col,hat,mx:mech.out?{p:[mech.x,mech.y,mech.z],y:mech.yaw,e:mech.on?mech.real*MECH:mech.eye,on:mech.on?1:0,arm:M['Manipulator arms']?1:0,t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick,j:job?job.it.g.position.toArray():null}:null,inv:inv&&myMod?1:0,tk:String(ticket||'').slice(0,8),r:M['Rainbow fur']?1:0,t:M.Trail?1:0}}
+return[...p.toArray(),...q.toArray()]});const c=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right')),b=h&&h.src.gamepad&&h.src.gamepad.buttons;return b?Math.max(b[0]?b[0].value:0,b[1]?b[1].value:0):.15});return{f:myFire,lk:myFire&&fireLock[myFire],it:items.map(i=>[TABS.Spawn.indexOf(i.type),...i.g.position.toArray().map(v=>Math.round(v*100)/100)]),h:[...hp.toArray(),...hq.toArray()],a,k,c,n:$('name').value,col,hat,mx:mech.out?{p:[mech.x,mech.y,mech.z],y:mech.yaw,e:mech.on?mech.real*MECH:mech.eye,on:mech.on?1:0,arm:M['Manipulator arms']?1:0,t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick,kd:mech.kind,j:job?job.it.g.position.toArray():null}:null,inv:inv&&myMod?1:0,tk:String(ticket||'').slice(0,8),r:M['Rainbow fur']?1:0,t:M.Trail?1:0}}
 function apply(av,st){if(av.hatN!==(st.hat|0))wear(av,st.hat|0);const k=st.k,hp=V().fromArray(st.h),hq=new T.Quaternion().fromArray(st.h,3),yq=yawOf(hq);
 av.body.position.copy(hp);av.body.quaternion.copy(yq);av.body.scale.setScalar(k);av.head.position.copy(hp);av.head.quaternion.copy(hq);av.head.scale.setScalar(k);
 av.arms.forEach((arm,i)=>{const local=(x,y,z)=>V(x,y,z).multiplyScalar(k).applyQuaternion(yq).add(hp),p=V().fromArray(st.a[i]),q=new T.Quaternion().fromArray(st.a[i],3);
@@ -293,7 +294,7 @@ if(anchor){vel.addScaledVector(anchor.clone().sub(from).normalize(),28*dt).multi
 const fogDusk=new T.Color(0xf29c7a),fogNoon=new T.Color(0xa9cdea);
 function fx(){rig.scale.setScalar(scaleK());const a=Math.min(day/50,1),b=Math.max(day/50-1,0);dim.value=.22+.78*a;noon.value=b;hemi.intensity=.3+.45*a+.1*b;sun.intensity=.2+.75*a;S.fog.color.set(0x1a2040).lerp(fogDusk,a).lerp(fogNoon,b);const nv=mech.on&&M['Night vision'];hemi.color.set(nv?0x9dffb0:0xbfd8ff);if(nv)hemi.intensity+=.9;fur.color.set(COLORS[col]);if(M['Rainbow fur'])fur.color.setHSL((time*.2)%1,.65,.5)}
 const hands=[0,1].map(i=>{const c=R.xr.getControllerGrip(i),ray=R.xr.getController(i);rig.add(c,ray);const h={c,ray,a:null,n:V(),btn:[],src:null,plat:null,touch:-1};
-ray.addEventListener('connected',e=>{h.src=e.data;if(e.data.handedness==='left'){c.add(panel);panel.position.set(.05,.2,-.05);panel.rotation.x=-.5}else{h.tipDot=new T.Mesh(new T.SphereGeometry(.009,8,6),new T.MeshBasicMaterial({color:0x39ff88,depthTest:false}));h.tipDot.renderOrder=9;h.tipDot.position.set(-.03,-.015,-.11);c.add(h.tipDot)}});return h});
+ray.addEventListener('connected',e=>{h.src=e.data;if(e.data.handedness==='left'){c.add(panel);panel.position.set(.05,.2,-.05);panel.rotation.x=-.5}else{h.tipDot=new T.Mesh(new T.SphereGeometry(.009,8,6),new T.MeshBasicMaterial({color:0x39ff88,depthTest:false,depthWrite:false,transparent:true}));h.tipDot.renderOrder=22;h.tipDot.position.set(-.03,-.015,-.11);c.add(h.tipDot)}});return h});
 draw();
 // push sphere p (radius r) out of every box; returns the surface normal or null
 function collide(p,r){let n=null;const q=V(),c=V();for(const o of boxes){if(M['No clip']&&o!==boxes[0])continue;if(o.bounds.distanceToPoint(p)>=r)continue;let best=1e9,inside=true,out=-1e9,face;
@@ -462,7 +463,7 @@ const key=stored('apeKey',()=>crypto.randomUUID()+crypto.randomUUID()),device=st
 async function api(path,data={}){try{const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,name:$('name').value,...data}),signal:AbortSignal.timeout(8000)});return await r.json()}catch(e){return{error:'Server not reached'}}}
 let ticket=null,roomMax=8,inRoom=false,page='home',rooms=[],typed='',msg='Made with AI. May have bugs.',busy=false,pub=false,size=8,pass='',pending='',roomPublic=false,pressed=[];
 const bc=document.createElement('canvas');bc.width=640;bc.height=480;const bx=bc.getContext('2d'),btex=new T.CanvasTexture(bc);
-const board=new T.Mesh(new T.PlaneGeometry(.8,.6),new T.MeshBasicMaterial({map:btex,side:T.DoubleSide,fog:false}));
+const board=new T.Mesh(new T.PlaneGeometry(.8,.6),new T.MeshBasicMaterial({map:btex,side:T.DoubleSide,fog:false,transparent:true,depthTest:false,depthWrite:false}));board.renderOrder=20;
 let keys2=[];
 function btn(x,y,w,h,label,fn){bx.fillStyle='#2b4a42';bx.fillRect(x,y,w,h);text(label,x+w/2,y+h/2,24,w-8);keys2.push({x,y,w,h,fn})}
 function text(t,x,y,px=24,w=600){bx.fillStyle='#fff4dc';bx.font='600 '+px+'px sans-serif';bx.textAlign='center';bx.textBaseline='middle';bx.fillText(t,x,y,w)}
@@ -542,7 +543,7 @@ const p=ghost.ok?hit:from.clone().addScaledVector(dir,3);if(ghost.ok)p.y+={Crate
 const down=!!b[0].pressed;if(b[5]&&b[5].pressed)return cancel();if(down&&!ghost.trig&&ghost.ok){spawnItem(ghost.type,p);cancel()}else if(ghost)ghost.trig=down}
 // ---- the mech: a walker you climb into and drive by pushing with its arms ----
 const boxG=new T.BoxGeometry(1,1,1),cylG=new T.CylinderGeometry(.5,.5,1,12),std=(c,r=.65,mt=.3)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:mt,flatShading:true}),flat=c=>new T.MeshBasicMaterial({color:c});
-const MT={hull:std(0x2f6b4f,.45,.45),trim:std(0xe8dcc0,.6,.2),dark:std(0x23252b,.5),steel:std(0xc7814a,.35,.6),red:std(0xf2c230,.5),black:std(0x17181b,.9),white:std(0xd9dcdf),
+const MT={hull:std(0x4a5348,.55,.5),trim:std(0x8b9096,.45,.55),dark:std(0x23252b,.5),steel:std(0xaab0b6,.3,.6),red:std(0xb07a2c,.5,.4),black:std(0x17181b,.9),white:std(0xd9dcdf),
 glow:flat(0xff9a2e),green:flat(0x5ee08a),blue:flat(0x6fd8ff),lamp:flat(0xfff6d0),orb:flat(0x39ff88),
 glass:new T.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide}),
 beam:new T.MeshBasicMaterial({color:0xfff2c0,transparent:true,opacity:.09,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),
@@ -555,10 +556,58 @@ function bar(p,m,a,b,r){const A=V(...a),d=V(...b).sub(A),l=d.length(),o=part(p,m
 function bake(g){const by=new Map();for(const o of[...g.children]){if(!o.isMesh||o.userData.live)continue;o.updateMatrix();const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q);g.remove(o)}
 for(const[m,list]of by){const geo=new T.BufferGeometry();for(const k of['position','normal']){const out=[];for(const q of list){const a=q.attributes[k].array;for(let i=0;i<a.length;i++)out.push(a[i])}geo.setAttribute(k,new T.Float32BufferAttribute(out,3))}list.forEach(q=>q.dispose());g.add(new T.Mesh(geo,m))}return g}
 const grp=(p,build)=>{const g=new T.Group();p.add(g);if(build){build(g);bake(g)}return g};
-// "jungle beetle": round shell, porthole nose, horn, crab pincers
+const makeMech=k=>{const m=k===1?makeSpectre():makeWarden();m.kind=k===1?1:0;return m};
+function pickMech(k){mech.kind=k;if(mech.model&&!mech.on&&mech.model.kind!==k){release();dropMech(mech.model);mech.model=makeMech(k)}}
+// Spectre: faceted dark armour, cyan light lines
+const S2={hull:std(0x2b323d,.4,.65),plate:std(0x586474,.35,.65),dark:std(0x14171c,.6,.4),chrome:std(0xc3ccd6,.2,.7),cyan:flat(0x35e0ff),warn:flat(0xff4a3d)},hexG=new T.CylinderGeometry(1,1,1,6);
+function makeSpectre(){const g=new T.Group(),hull=new T.Group();S.add(g);g.add(hull);const hex=(p,m,x,y,z,r,len,rx=0,ry=0,rz=0)=>piece(hexG,p,m,x,y,z,r,len,r,rx,ry,rz);
+grp(hull,h=>{
+part(h,S2.hull,0,-2.35,.1,2.4,.28,2.6);part(h,S2.plate,0,-2.5,.1,1.5,.14,2);part(h,S2.dark,0,-2.19,.2,2.1,.04,1.9);
+// sharp nose
+part(h,S2.plate,0,-2.08,-1.8,1.7,.3,.8,-.35);part(h,S2.hull,0,-2.35,-1.65,1.1,.25,.7,.4);part(h,S2.cyan,0,-1.93,-2.16,1.2,.025,.02,-.35);
+// back: layered wedges and reactor
+part(h,S2.hull,0,-.7,1.35,2.7,3,.22);part(h,S2.plate,0,-.2,1.6,2,1.5,.3,.15);hex(h,S2.dark,0,-1.25,1.75,.55,.3,1.5708);hex(h,S2.cyan,0,-1.25,1.92,.3,.03,1.5708);
+for(const x of[-.8,.8])part(h,S2.cyan,x,-.3,1.48,.04,1.6,.02);
+for(const s of[-1,1]){
+// flank plates, window left open above
+part(h,S2.hull,s*1.55,-1.9,-.1,.2,.65,3);part(h,S2.plate,s*1.7,-1.7,.15,.14,.45,2.4,0,0,s*.3);part(h,S2.cyan,s*1.79,-1.72,.15,.02,.025,2.1);
+part(h,S2.hull,s*1.55,-.4,1,.2,2.4,.6);part(h,S2.plate,s*1.75,.25,.85,.3,1,1.2,0,0,-s*.25);
+// angled shoulder armour
+hex(h,S2.dark,s*1.85,-1.25,.35,.42,.5,0,0,1.5708);part(h,S2.plate,s*2.15,-.55,.35,.55,.28,1.5,0,0,-s*.55);part(h,S2.hull,s*2.38,-.9,.35,.16,.6,1.2,0,0,-s*.2);part(h,S2.warn,s*2.3,-.55,-.38,.2,.05,.03);
+// window frame: thin and hexagonal
+bar(h,S2.chrome,[s*.85,-1.85,-1.7],[s*1.5,-.75,-1.5],.08);bar(h,S2.chrome,[s*1.5,-.75,-1.5],[s*1,.8,-.95],.08);bar(h,S2.dark,[s*1,.8,-.95],[s*1.45,.95,.9],.13);
+// swept fins and thrusters
+part(h,S2.plate,s*1.35,.9,1.75,.08,1.5,.55,.6,0,-s*.35);hex(h,S2.dark,s*.9,-1.7,1.75,.3,.9);hex(h,S2.chrome,s*.9,-2.17,1.75,.24,.08)}
+bar(h,S2.chrome,[-.85,-1.85,-1.7],[.85,-1.85,-1.7],.08);bar(h,S2.chrome,[-1,.8,-.95],[1,.8,-.95],.08);
+// seat and console
+part(h,S2.dark,0,-1.15,.55,.9,.16,.8);part(h,S2.dark,0,-.55,1,.8,1.1,.14,-.12);part(h,S2.dark,0,-1.55,-1.38,1.7,.12,.5,.45);for(const s of[-1,1]){part(h,S2.cyan,s*.65,-1.48,-1.2,.3,.02,.1,.45);part(h,S2.plate,s*1.15,-1.65,-.3,.4,.14,1.3);part(h,S2.cyan,s*.96,-1.57,-.3,.015,.015,1.2)}
+});
+const canopy=grp(hull,c=>{part(c,S2.hull,0,1,.15,2.2,.14,1.9);part(c,S2.plate,0,1.13,.35,1.3,.14,1.3);part(c,S2.hull,0,.93,-.9,2,.1,.5,.45);part(c,S2.cyan,0,.86,-1.13,1.5,.025,.02);for(const x of[-.45,.45])part(c,S2.dark,x,1.24,.35,.25,.1,1);
+piece(discG,c,S2glass,0,-.5,-1.6,1.45,1.35,1)});
+const extra=gear(g,hull,S2.chrome,S2.cyan);
+const upper=()=>grp(g,q=>{hex(q,S2.dark,0,0,0,.22,1);part(q,S2.plate,0,0,-.3,.55,.65,.2);part(q,S2.cyan,0,0,-.41,.05,.5,.02);tube(q,S2.chrome,.35,0,.1,.08,.95)});
+const fore=()=>grp(g,q=>{hex(q,S2.dark,0,0,0,.28,1);part(q,S2.hull,0,.14,0,.85,.6,.8);part(q,S2.plate,0,.18,-.46,.5,.66,.14);part(q,S2.cyan,0,.18,-.54,.06,.45,.02);for(const s of[-1,1])part(q,S2.plate,s*.48,.1,.05,.14,.75,.5)});
+const knuckle=r=>grp(g,q=>{hex(q,S2.chrome,0,0,0,r*.8,r*1.9,0,0,1.5708);hex(q,S2.cyan,0,0,0,r*.25,r*2,0,0,1.5708)});
+const arms=[-1,1].map(s=>{const fist=grp(g,f=>{part(f,S2.hull,0,.02,.04,.48,.26,.46);part(f,S2.plate,0,.18,-.02,.4,.08,.36);part(f,S2.cyan,0,.23,-.02,.04,.015,.28);for(const x of[-.16,0,.16]){part(f,S2.chrome,x,.01,-.26,.1,.13,.18);part(f,S2.dark,x,-.07,-.39,.11,.11,.15,.5)}part(f,S2.plate,-s*.32,-.06,-.07,.13,.13,.3,0,-s*.5)});
+return{s,fist,seg:[upper(),fore()],joint:[knuckle(.3),knuckle(.23)]}});
+const tools=[-1,1].map(s=>{const claw=grp(g,q=>{hex(q,S2.hull,0,0,.02,.19,.34,1.5708);part(q,S2.cyan,0,.18,0,.04,.02,.22)});
+const jaws=[-1,1].map(k=>{const j=grp(claw,q=>{part(q,S2.chrome,0,0,-.28,.06,.22,.58);part(q,S2.plate,k*.05,0,-.22,.05,.16,.4);part(q,S2.chrome,-k*.07,0,-.62,.18,.14,.1);part(q,S2.cyan,-k*.04,0,-.3,.01,.04,.4)});j.position.set(k*.15,0,-.16);return{k,j}});
+const seg=[0,1].map(()=>grp(g,q=>{hex(q,S2.plate,0,0,0,.45,1);hex(q,S2.dark,0,0,0,.62,.2)}));
+return{s,claw,jaws,seg,joint:[knuckle(.18),knuckle(.14)]}});
+bake(hull);hull.scale.x=.8;
+return{g,hull,canopy,...extra,arms,tools}}
+const S2glass=new T.MeshBasicMaterial({color:0x35e0ff,transparent:true,opacity:.05,depthWrite:false,side:T.DoubleSide});
+// screen, sticks, get-in orb, lamps and jets for the Spectre
+function gear(g,hull,metal,glow){piece(new T.PlaneGeometry(1,1),hull,new T.MeshBasicMaterial({map:htex}),0,-1.34,-1.46,.66,.25,1,-.35).userData.live=true;
+const sticks=[-1,1].map(s=>{const k=grp(hull,q=>{tube(q,metal,0,.17,0,.03,.34);part(q,glow,0,.37,0,.08,.1,.08)});k.position.set(s*.62,-1.52,-.65);return k});
+const orb=new T.Mesh(new T.SphereGeometry(.14,12,10),MT.orb);orb.userData.live=true;hull.add(orb);
+const lights=grp(hull,q=>{for(const s of[-1,1]){part(q,MT.lamp,s*.8,-2.1,-2.18,.35,.06,.03);const c=new T.Mesh(new T.ConeGeometry(1.3,6,14,1,true),MT.beam);c.rotation.x=1.5708;c.position.set(s*.8,-2.1,-5.2);q.add(c)}});
+const flames=grp(hull);for(const s of[-1,1]){const f=new T.Mesh(new T.ConeGeometry(.22,1.5,10),MT.flame);f.rotation.x=3.1416;f.position.set(s*.9,-2.9,1.75);flames.add(f)}
+return{sticks,orb,lights,flames}}
+// Warden: round armoured shell
 const sphG=new T.SphereGeometry(1,14,10),ringG=new T.TorusGeometry(1,.07,8,32),octG=new T.CylinderGeometry(1,.8,1,8),hornG=new T.ConeGeometry(1,1,8),discG=new T.CircleGeometry(1,32);
-const shellM=std(0x2f6b4f,.45,.45);shellM.side=T.DoubleSide;
-function makeMech(){const g=new T.Group(),hull=new T.Group();S.add(g);g.add(hull);
+const shellM=std(0x3b443b,.5,.5);shellM.side=T.DoubleSide;
+function makeWarden(){const g=new T.Group(),hull=new T.Group();S.add(g);g.add(hull);
 const ball2=(p,m,x,y,z,a,b,c)=>piece(sphG,p,m,x,y,z,a,b,c),ring=(p,m,x,y,z,r,rx=0,ry=0)=>piece(ringG,p,m,x,y,z,r,r,r,rx,ry);
 // everything is measured from the pilot's eyes (0,0,0)
 grp(hull,h=>{
@@ -577,12 +626,12 @@ for(const s of[-1,1]){tube(h,MT.steel,s*1.25,-1.55,-.3,.1,1.9,1.5708);
 ball2(h,shellM,s*2,-1.1,.4,.55,.6,.7);ring(h,MT.red,s*2,-1.1,.4,.68,1.5708);ball2(h,MT.steel,s*2.45,-1.1,.4,.18,.3,.3);
 // thruster barrels and feelers
 tube(h,MT.steel,s*.9,-1.5,1.72,.27,.9);ring(h,MT.red,s*.9,-1.1,1.72,.29,1.5708);
-bar(h,MT.dark,[s*.55,1.05,-.2],[s*1.25,2.05,-.7],.05);ball2(h,MT.glow,s*1.25,2.05,-.7,.1,.1,.1);
+tube(h,MT.steel,s*1,1.6,.7,.015,1.1);for(let i=0;i<4;i++)part(h,MT.black,s*2.3,-.75-i*.1,.4,.06,.04,.7);
 // lamp eyes on the chin
 ball2(h,MT.dark,s*.8,-2.1,-1.6,.3,.25,.25)}
 });
 const canopy=grp(hull,c=>{piece(new T.SphereGeometry(1,18,8,0,6.284,0,1),c,shellM,0,.45,-.35,1.55,.85,1.55);ring(c,MT.trim,0,.9,-.35,1.3,1.5708);
-piece(hornG,c,MT.trim,0,1.5,-1.2,.22,1.1,.22,-.8);part(c,MT.red,0,1.31,-.1,.3,.06,1);piece(discG,c,MT.glass,0,-.5,-1.66,1.42,1.42,1)});
+part(c,MT.dark,0,1.4,-.9,.3,.2,.5);part(c,MT.glow,0,1.4,-1.16,.2,.05,.02);part(c,MT.red,0,1.31,-.1,.3,.06,1);piece(discG,c,MT.glass,0,-.5,-1.66,1.42,1.42,1)});
 piece(new T.PlaneGeometry(1,1),hull,new T.MeshBasicMaterial({map:htex}),0,-1.34,-1.46,.66,.25,1,-.35).userData.live=true;
 const sticks=[-1,1].map(s=>{const k=grp(hull,q=>{tube(q,MT.steel,0,.17,0,.035,.34);ball2(q,MT.red,0,.38,0,.08,.08,.08)});k.position.set(s*.62,-1.52,-.65);return k});
 const orb=new T.Mesh(new T.SphereGeometry(.14,12,10),MT.orb);orb.userData.live=true;hull.add(orb);
@@ -623,11 +672,11 @@ const headYaw=()=>new T.Euler().setFromQuaternion(cam.getWorldQuaternion(new T.Q
 function settle(){hands.forEach(h=>{h.a=null;h.prev=null});vel.set(0,0,0);lastHead=null}
 function moveHead(x,y,z){rig.updateMatrixWorld(true);rig.position.add(V(x,y,z).sub(cam.getWorldPosition(V())))}
 function spawnMech(){if(!peer)return;const y=headYaw(),p=cam.getWorldPosition(V()).add(V(-Math.sin(y)*4,0,-Math.cos(y)*4)),hit=cast(p.clone().add(V(0,1,0)),V(0,-1,0));
-if(mech.on)return;mech.out=true;mech.x=p.x;mech.z=p.z;mech.y=hit?hit.y:0;mech.yaw=y+3.1416;mech.eye=2.55;mech.armed=false;if(!mech.model)mech.model=makeMech();mech.t=[ARM0(-1),ARM0(1)];sfx.warp()}
+if(mech.on)return;mech.out=true;mech.x=p.x;mech.z=p.z;mech.y=hit?hit.y:0;mech.yaw=y+3.1416;mech.eye=2.55;mech.armed=false;if(!mech.model)mech.model=makeMech(mech.kind);mech.t=[ARM0(-1),ARM0(1)];sfx.warp()}
 function boardMech(){if(!mech.out||mech.on||!peer)return;rig.updateMatrixWorld(true);if(R.xr.isPresenting){turnBy(mech.yaw-headYaw());mech.real=Math.min(Math.max(cam.position.y,.9),2)}else{yaw=mech.yaw;mech.real=1.6}
-mech.on=true;cancel();rig.scale.setScalar(MECH);moveHead(mech.x,mech.y+stand(),mech.z);settle();sfx.warp()}
+mech.on=true;setTimeout(draw);cancel();rig.scale.setScalar(MECH);moveHead(mech.x,mech.y+stand(),mech.z);settle();sfx.warp()}
 function leaveMech(){if(!mech.on)return;rig.updateMatrixWorld(true);const h=cam.getWorldPosition(V()),y=headYaw(),hit=cast(h,V(0,-1,0));release();
-mech.on=false;mech.armed=false;mech.x=h.x;mech.z=h.z;mech.y=hit?hit.y:0;mech.yaw=y;mech.eye=2.55;
+mech.on=false;setTimeout(draw);mech.armed=false;mech.x=h.x;mech.z=h.z;mech.y=hit?hit.y:0;mech.yaw=y;mech.eye=2.55;
 rig.scale.setScalar(scaleK());moveHead(h.x-Math.sin(y)*2.8,mech.y+.1+(R.xr.isPresenting?cam.position.y:1.6),h.z-Math.cos(y)*2.8);settle();sfx.warp()}
 function despawnMech(){leaveMech();dropMech(mech.model);mech.model=null;mech.out=false}
 // manipulator claws: sticks move them, grip pinches
@@ -659,7 +708,7 @@ if(mech.out){rig.updateMatrixWorld(true);const driving=mech.on,eye=driving?cam.g
 if(driving){const st=myState();mech.yaw+=Math.atan2(Math.sin(headYaw()-mech.yaw),Math.cos(headYaw()-mech.yaw))*Math.min(dt*3,1);hs=st.a.map(a=>({p:V().fromArray(a),q:new T.Quaternion().fromArray(a,3)}))}
 poseMech(mech.model,{eye,yaw:mech.yaw,E:driving?mech.real*MECH:mech.eye,on:driving,hands:hs,arm:M['Manipulator arms'],t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick});
 if(!driving){const orb=mech.model.orb.getWorldPosition(V()),touch=hands.some(h=>h.src&&h.c.getWorldPosition(V()).distanceTo(orb)<.3);if(!touch)mech.armed=true;else if(mech.armed)boardMech()}}
-mechLight();panel.material.depthTest=board.material.depthTest=!mech.on;panel.renderOrder=board.renderOrder=mech.on?8:0;hudStep(dt)}
+mechLight();hudStep(dt)}
 // banana cargo jobs
 let job=null,paying=false;
 const SPOTS=[[0,14],[-20,-20],[22,26],[-46,8],[30,48],[-30,52],[56,-8],[-10,-60]];
@@ -681,7 +730,7 @@ const nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isFinite(v)&
 function otherMech(o){const s=o.st.mx,ok=s&&nums(s.p,3)&&Number.isFinite(s.y)&&Number.isFinite(s.e),on=ok&&!!s.on;
 if(on){const e=V().fromArray(o.st.h),q=new T.Quaternion().setFromAxisAngle(V(0,1,0),s.y);apply(o.av,{...o.st,k:1,a:[-1,1].map(d=>[...V(d*.38,-1.1,-.6).applyQuaternion(q).add(e).toArray(),...q.toArray()])})}
 jobGhost(o);
-if(!ok){dropMech(o.mech);o.mech=null;return}if(!o.mech)o.mech=makeMech();o.mech.g.visible=o.root.visible;const eye=on?V().fromArray(o.st.h):V(s.p[0],s.p[1]+s.e,s.p[2]);
+if(!ok){dropMech(o.mech);o.mech=null;return}if(o.mech&&o.mech.kind!==(s.kd===1?1:0)){dropMech(o.mech);o.mech=null}if(!o.mech)o.mech=makeMech(s.kd===1?1:0);o.mech.g.visible=o.root.visible;const eye=on?V().fromArray(o.st.h):V(s.p[0],s.p[1]+s.e,s.p[2]);
 poseMech(o.mech,{eye,yaw:s.y,E:Math.min(Math.max(s.e,2),6),on,hands:on?o.st.a.map(a=>({p:V().fromArray(a),q:new T.Quaternion().fromArray(a,3)})):null,f:s.f|0,k:Array.isArray(s.k)&&s.k.length===2&&s.k.every(a=>nums(a,2))?s.k:null,arm:!!s.arm,t:Array.isArray(s.t)&&s.t.length===2&&s.t.every(a=>nums(a,3))?s.t:null,c:s.c})}
 
 let last=0,time=0;reset();
