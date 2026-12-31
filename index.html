@@ -634,7 +634,7 @@ function cSounds(d){if(!ac)return;const arm=!!d.arm;if(arm!==cArm){cArm=arm;cSfx
 function crawler(m){m.g.traverse(o=>{if(o.material===MT.hull)o.material=CR.red;else if(o.material===MT.trim)o.material=CR.deep;else if(o.material===MT.glow)o.material=CR.eye});
 m.shell=cShell();m.shell.scale.setScalar(1.15);m.g.add(m.shell);
 m.arms.forEach(a=>{cPlate(a.fist,CR.deep,.8,.4,.75,0,.1,0);cPlate(a.fist,CR.red,.85,.2,.6,0,.34,0);for(const x of[-.26,0,.26])cPlate(a.fist,CR.grey,.2,.24,.5,x,-.12,-.42)});return cDress(m)}
-function crawlerStep(m,d){m.shell.position.set(0,-.9,.3).applyAxisAngle(V(0,1,0),d.yaw).add(d.eye);m.shell.rotation.y=d.yaw+Math.PI;
+function crawlerStep(m,d){m.shell.position.set(0,d.on?-Math.min(1.6,Math.max(.9,d.E-1.9)):-.9,.3).applyAxisAngle(V(0,1,0),d.yaw).add(d.eye);m.shell.rotation.y=d.yaw+Math.PI;
 if(m===mech.model&&mech.on)cSounds(d)}
 const makeMech=k=>{if(kindOf(k)===3)return YJ();const m=buildMech();m.kind=2;return crawler(m)};
 function pickMech(k){if(mech.on)return;mech.kind=k;if(mech.model&&mech.model.kind!==k){release();dropMech(mech.model);mech.model=mech.out?makeMech(k):null}}
@@ -718,15 +718,15 @@ rail(n(s),bw(s),.085);rail(bw(s),tp(s),.085);rail(tp(s),rt(s),.085);rail(n(s),m(
 for(const f of[n,bw,tp,rt])rail(f(-1),f(1),f===n?.13:.075);rail(V3(0,4.57,.2),V3(0,4.54,-.36),.09,O);
 }
 function jaws(shut){const wr=[0,0,0];disc(wr,'x',.3,.72,D);
-const o=shut?.035:.27;for(const k of[1,-1]){const a=add(wr,[0,k*.14,.1]),m=add(wr,[0,k*(o+.14),.75]),t=add(wr,[0,k*(o+.02),1.65]);
-beam(a,m,.4,.3,k>0?Y:D,.34,.24);beam(m,t,.34,.24,k>0?Y:D,.14,.1);for(let n=1;n<6;n++){const f=n/6,p=add(m,mul(sub(t,m),f));beam(add(p,[0,-k*.08,0]),add(p,[0,-k*.25,.06]),.09,.09,W,.02,.02)}}}
+const o=shut?.12:.27;for(const k of[1,-1]){const a=add(wr,[0,k*.14,.1]),m=add(wr,[0,k*(o+.14),.75]),t=add(wr,[0,k*(o+.02),1.65]);
+beam(a,m,.4,.3,k>0?Y:D,.34,.24);beam(m,t,.34,.24,k>0?Y:D,.14,.1);for(let n=1;n<6;n++){const f=n/6,p=add(m,mul(sub(t,m),f));beam(add(p,[0,-k*.03,0]),add(p,[0,-k*(.248-.12*f),.06]),.09,.09,W,.02,.02)}}}
 return function(){const g=new T.Group(),hull=new T.Group();S.add(g);g.add(hull);
 make(hull,eye,body);const canopy=make(hull,p=>{const q=eye(p);return[q[0]-HINGE[0],q[1]-HINGE[1],q[2]-HINGE[2]]},lid);canopy.position.set(...HINGE);
 const yj=[-1,1].map(s=>{const upper=make(g,same,()=>beam([0,0,0],[0,0,UP],.38,.38,G)),fore=make(g,same,()=>{beam([0,0,0],[0,0,FORE],.5,.55,Y,.62,.68);beam([0,.36,.15],[0,.42,FORE-.1],.14,.14,D)});
 const elbow=make(g,same,()=>{disc([0,0,0],'x',.32,.52,D);disc([0,0,0],'x',.16,.6,O)}),fist=new T.Group();g.add(fist);
 const turn=p=>[-p[0],p[1],-p[2]],open=make(fist,turn,()=>jaws(false)),shut=make(fist,turn,()=>jaws(true));shut.visible=false;return{s,upper,fore,elbow,fist,open,shut,UP,FORE}});
 return{g,hull,canopy,...gear(g,hull,MT.steel,MT.glow),arms:[],tools:[],yj,kind:3}}})();
-function poseJaw(m,d,q,at){const f=d.f|0;m.hull.scale.set(1,1,1);m.orb.position.set(0,1-d.E,-2.05);m.canopy.rotation.x=f&1?.95:0;
+function poseJaw(m,d,q,at){const f=d.f|0;m.hull.scale.set(1,1,1);m.hull.position.copy(d.eye);m.hull.quaternion.copy(q);m.orb.position.set(0,1-d.E,-2.05);m.orb.visible=!d.on;m.canopy.rotation.x=f&1?.95:0;m.canopy.visible=!(m===mech.model&&d.on);
 m.yj.forEach((a,i)=>{const h=d.hands&&d.hands[i],p=h?h.p:at(a.s*2.05,-1.96,-.6),sh=at(a.s*1.35,-1.16,.25),el=sh.clone().lerp(p,.5).add(V(a.s*.45,-.3,.47).applyQuaternion(q));
 for(const[o,A,B,L]of[[a.upper,sh,el,a.UP],[a.fore,el,p,a.FORE]]){o.position.copy(A);o.lookAt(B);o.scale.set(1,1,A.distanceTo(B)/L||.001)}
 a.elbow.position.copy(el);a.elbow.quaternion.copy(q);a.fist.position.copy(p);a.fist.quaternion.copy(h?h.q:q);const shut=+(d.c&&d.c[i])>.6&&!!d.on;a.shut.visible=shut;a.open.visible=!shut})}
