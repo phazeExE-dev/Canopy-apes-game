@@ -230,14 +230,14 @@ const reflect=glass.onBeforeRender;glass.onBeforeRender=function(...a){const h=a
 const bayGlass=new T.Reflector(new T.PlaneGeometry(18,9),{textureWidth:1024,textureHeight:512,clipBias:.003});bayGlass.position.set(-60,4.8,60.9);bayGlass.rotation.y=Math.PI;bayGlass.visible=false;S.add(bayGlass);
 const reflect2=bayGlass.onBeforeRender;bayGlass.onBeforeRender=function(...a){const h=avs[0].head,was=h.visible;h.visible=true;h.updateMatrixWorld(true);reflect2.apply(this,a);h.visible=was};
 const C={speed:1,jump:1,gravity:1,arms:1,size:1,volume:1};
-const scaleK=()=>mech.on?MECH:(M['Giant mode']?1.7:M['Tiny mode']?.5:1)*C.size;
-function reach(p){const h=cam.getWorldPosition(V());return p.sub(h).multiplyScalar(mech.on?1.65:(M['Long arms']?1.5:1)*C.arms).add(h)}
+const bodyK=()=>mech.on?MECH:scaleK(),scaleK=()=>(M['Giant mode']?1.7:M['Tiny mode']?.5:1)*C.size;
+function reach(p){const h=cam.getWorldPosition(V());return p.sub(h).multiplyScalar(mech.on?1.65*MECH:(M['Long arms']?1.5:1)*C.arms).add(h)}
 const stretch=(m,a,b,k)=>{const d=b.clone().sub(a),l=d.length()||.001;m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.divideScalar(l));m.scale.set(k,l,k)};
 const yawOf=q=>new T.Quaternion().setFromAxisAngle(V(0,1,0),new T.Euler().setFromQuaternion(q,'YXZ').y);
 function myState(){rig.updateMatrixWorld(true);const k=scaleK(),hp=cam.getWorldPosition(V()),hq=cam.getWorldQuaternion(new T.Quaternion()),yq=yawOf(hq);
 const a=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right'));let p,q;
 if(R.xr.isPresenting&&h){p=reach(h.c.getWorldPosition(V()));q=h.c.getWorldQuaternion(new T.Quaternion())}else{p=V(side*.34,-.5+Math.sin(time*8+side)*Math.min(vel.length(),5)*.012,-.45).multiplyScalar(k).applyQuaternion(yq).add(hp);q=yq}
-return[...p.toArray(),...q.toArray()]});const c=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right')),b=h&&h.src.gamepad&&h.src.gamepad.buttons;return b?Math.max(b[0]?b[0].value:0,b[1]?b[1].value:0):.15});return{ev:evSend(),f:myFire,lk:myFire&&fireLock[myFire],it:items.map(i=>[TABS.Spawn.indexOf(i.type),...i.g.position.toArray().map(v=>Math.round(v*100)/100)]),h:[...hp.toArray(),...hq.toArray()],a,k,c,n:$('name').value,col,hat,mx:mech.out?{p:[mech.x,mech.y,mech.z],y:mech.yaw,e:mech.on?mech.real*MECH:mech.eye,on:mech.on?1:0,arm:M['Manipulator arms']?1:0,t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick,kd:mech.kind,j:job?job.it.g.position.toArray():null}:null,inv:inv&&myMod?1:0,tk:String(ticket||'').slice(0,8),r:M['Rainbow fur']?1:0,t:M.Trail?1:0}}
+return[...p.toArray(),...q.toArray()]});const c=[-1,1].map(side=>{const h=hands.find(h=>h.src&&h.src.handedness===(side<0?'left':'right')),b=h&&h.src.gamepad&&h.src.gamepad.buttons;return b?Math.max(b[0]?b[0].value:0,b[1]?b[1].value:0):.15});return{ev:evSend(),f:myFire,lk:myFire&&fireLock[myFire],it:items.map(i=>[TABS.Spawn.indexOf(i.type),...i.g.position.toArray().map(v=>Math.round(v*100)/100)]),h:[...hp.toArray(),...hq.toArray()],a,k,c,n:$('name').value,col,hat,mx:mech.out?{p:[mech.x,mech.y,mech.z],y:mech.yaw,e:mech.on?stand():mech.eye,on:mech.on?1:0,arm:M['Manipulator arms']?1:0,t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick,kd:mech.kind,j:job?job.it.g.position.toArray():null}:null,inv:inv&&myMod?1:0,tk:String(ticket||'').slice(0,8),r:M['Rainbow fur']?1:0,t:M.Trail?1:0}}
 function apply(av,st){if(av.hatN!==(st.hat|0))wear(av,st.hat|0);const k=st.k,hp=V().fromArray(st.h),hq=new T.Quaternion().fromArray(st.h,3),yq=yawOf(hq);
 av.body.position.copy(hp);av.body.quaternion.copy(yq);av.body.scale.setScalar(k);av.head.position.copy(hp);av.head.quaternion.copy(hq);av.head.scale.setScalar(k);
 av.arms.forEach((arm,i)=>{const local=(x,y,z)=>V(x,y,z).multiplyScalar(k).applyQuaternion(yq).add(hp),p=V().fromArray(st.a[i]),q=new T.Quaternion().fromArray(st.a[i],3);
@@ -311,14 +311,14 @@ for(const{t,n:fn}of o.tris){t.closestPointToPoint(p,q);const d=p.distanceTo(q);i
 let m;if(inside){m=face.clone();p.addScaledVector(m,r-out)}else{if(best>=r||best<1e-6)continue;m=p.clone().sub(c).divideScalar(best);p.addScaledVector(m,r-best)}n=m;hitKind=o.kind}return n}
 function cast(from,dir){const ray=new T.Ray(from,dir),q=V();let best=40,hit=null;for(const o of boxes)if(ray.intersectsBox(o.bounds))for(const{t}of o.tris)if(ray.intersectTriangle(t.a,t.b,t.c,true,q)){const d=q.distanceTo(from);if(d<best){best=d;hit=q.clone()}}return hit}
 const HAND=[[0,-.005,.02,.065],[0,-.005,-.06,.045],[0,-.012,-.12,.025],[-.045,-.008,-.075,.025],[.045,-.008,-.075,.025]];
-function handHit(prev,t,q){const k=scaleK(),steps=Math.min(8,Math.max(1,Math.ceil(prev.distanceTo(t)/.05)));let p,n=null;
+function handHit(prev,t,q){const k=bodyK(),steps=Math.min(8,Math.max(1,Math.ceil(prev.distanceTo(t)/.05)));let p,n=null;
 for(let i=1;i<=steps&&!n;i++){p=prev.clone().lerp(t,i/steps);for(const[x,y,z,r]of HAND){const s=V(x,y,z).multiplyScalar(k).applyQuaternion(q).add(p),o=s.clone(),m=collide(s,r*k);if(m){p.add(s.sub(o));n=m}}}return{p:n?p:t.clone(),n}}
 let lastHead=null;
 function body(){grounded=false;for(const k of["x","z"])if(Math.abs(rig.position[k])>83){rig.position[k]=Math.sign(rig.position[k])*83;vel[k]=0}
-if(!M['No clip']){rig.updateMatrixWorld(true);const h=cam.getWorldPosition(V());if(lastHead){const d=h.clone().sub(lastHead),l=d.length();if(l>.15&&l<1.5){const hit=cast(lastHead,d.divideScalar(l));if(hit&&hit.distanceTo(lastHead)<l){rig.position.add(hit.addScaledVector(d,-.2*scaleK()).sub(h));vel.multiplyScalar(.3)}}}}
-for(const[dy,r]of[[0,.18],[-.25,.2],[-.48,.2]]){const k=scaleK();rig.updateMatrixWorld(true);const p=cam.getWorldPosition(V());p.y+=dy*k;const o=p.clone(),n=collide(p,r*k);if(n){rig.position.add(p.sub(o));const into=vel.dot(n);if(into<0)vel.addScaledVector(n,-into*(M.Bouncy&&into<-2?1.9:1));if(n.y>.7){grounded=true;vel.x*=.96;vel.z*=.96}}}
+if(!M['No clip']){rig.updateMatrixWorld(true);const h=cam.getWorldPosition(V());if(lastHead){const d=h.clone().sub(lastHead),l=d.length();if(l>.15&&l<1.5){const hit=cast(lastHead,d.divideScalar(l));if(hit&&hit.distanceTo(lastHead)<l){rig.position.add(hit.addScaledVector(d,-.2*bodyK()).sub(h));vel.multiplyScalar(.3)}}}}
+for(const[dy,r]of[[0,.18],[-.25,.2],[-.48,.2]]){const k=bodyK();rig.updateMatrixWorld(true);const p=cam.getWorldPosition(V());p.y+=dy*k;const o=p.clone(),n=collide(p,r*k);if(n){rig.position.add(p.sub(o));const into=vel.dot(n);if(into<0)vel.addScaledVector(n,-into*(M.Bouncy&&into<-2?1.9:1));if(n.y>.7){grounded=true;vel.x*=.96;vel.z*=.96}}}
 // the belly of the mech rests on whatever is underneath; the arms do the walking
-if(mech.on&&!M.Fly){rig.updateMatrixWorld(true);const h=cam.getWorldPosition(V()),hit=cast(h,V(0,-1,0)),gap=hit?stand()-(h.y-hit.y):0;if(gap>0){rig.position.y+=Math.min(gap,.12);if(vel.y<0)vel.y=0;grounded=true;vel.x*=.96;vel.z*=.96}}}
+if(mech.on&&!M.Fly){rig.updateMatrixWorld(true);const h=seatPos(),hit=cast(h,V(0,-1,0)),gap=hit?stand()-(h.y-hit.y):0;if(gap>0){rig.position.y+=Math.min(gap,.12);if(vel.y<0)vel.y=0;grounded=true;vel.x*=.96;vel.z*=.96}}}
 
 const keys={};let yaw=0,pitch=0,turned=false;
 onkeydown=e=>{if(e.code==='Backquote'){e.preventDefault();return showConsole()}if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(!e.repeat){if(e.code==='KeyF')fire('press');if(e.code==='KeyT')teleport(cam.getWorldPosition(V()),V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())));if(e.code==='KeyN'){showNodes();document.exitPointerLock&&document.exitPointerLock()}}keys[e.code]=1;if(e.code==='KeyM'){menu();document.exitPointerLock&&document.exitPointerLock()}};onkeyup=e=>keys[e.code]=0;
@@ -348,12 +348,12 @@ if(wasTouching&&!touching&&vel.length()>3)sfx.whoosh(vel.length());wasTouching=t
 if(touching){sum.divideScalar(touching);rig.position.add(sum);vel.lerp(sum.divideScalar(dt).multiplyScalar((M['Super jump']?2:1.4)*C.jump*(mech.on&&M.Turbo?1.3:1)),.45).clampLength(0,(M['Speed boost']?14:7)*C.speed*(mech.on?(M.Turbo?2.6:1.6):1))}
 else{vel.y-=(M['Low gravity']?3:9.8)*C.gravity*dt*slow();rig.position.addScaledVector(vel,dt*slow())}}
 function deskMove(dt){rig.rotation.y=yaw;cam.rotation.x=pitch;const d=V((keys.KeyD|0)-(keys.KeyA|0),0,(keys.KeyS|0)-(keys.KeyW|0)).normalize().applyAxisAngle(V(0,1,0),yaw),sp=(M['Speed boost']?11:5)*C.speed;
-if(!anchor){vel.x=d.x*sp;vel.z=d.z*sp}rig.updateMatrixWorld(true);const p=cam.getWorldPosition(V());const k=scaleK();p.y-=.7*k;const ground=!!collide(p,.25*k);
+if(!anchor){vel.x=d.x*sp;vel.z=d.z*sp}rig.updateMatrixWorld(true);const p=cam.getWorldPosition(V());const k=bodyK();p.y-=.7*k;const ground=!!collide(p,.25*k);
 if(M.Fly)vel.y=keys.Space?5:(keys.ShiftLeft?-5:0);else{vel.y-=(M['Low gravity']?3:9.8)*C.gravity*dt*slow();if(keys.Space&&ground){vel.y=(M['Super jump']?9:5)*C.jump;sfx.whoosh(vel.y)}}
 mech.thrust=!!(mech.on&&M.Thrusters&&keys.Space);if(mech.thrust)vel.y=6;if(M['Hand platforms']&&keys.Space)vel.y=2;if(M.Jetpack&&keys.Space)vel.y=6;const from=cam.getWorldPosition(V());from.y-=.2;grapple(keys.KeyG,from,V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())),dt);rig.position.addScaledVector(vel,dt*slow())}
 
 const slow=()=>M['Slow motion']?.4:1;
-function teleport(from,dir){if(!M.Teleport)return;const p=cast(from,dir);if(!p)return;const h=cam.getWorldPosition(V());p.addScaledVector(dir,-.4);rig.position.add(p.sub(h));rig.position.y+=scaleK();vel.set(0,0,0);hands.forEach(x=>x.a=null);sfx.warp()}
+function teleport(from,dir){if(!M.Teleport)return;const p=cast(from,dir);if(!p)return;const h=cam.getWorldPosition(V());p.addScaledVector(dir,-.4);rig.position.add(p.sub(h));rig.position.y+=bodyK();vel.set(0,0,0);hands.forEach(x=>x.a=null);sfx.warp()}
 const trail=[];let tick=0,fell=false,timer=0;
 const TYPES={press:'When F / B pressed',every:'Every 2 seconds',fall:'When falling',air:'If in the air',wait:'Wait 1 second',up:'Launch up',dash:'Dash forward',plat:'Platform under me',mod:'Toggle mod',home:'Back to spawn',npc:'Spawn NPC'},START=['press','every','fall'];
 let G={nodes:[{id:1,type:'press',x:20,y:20},{id:2,type:'up',x:230,y:60}],wires:[[1,2]]},from=null;
@@ -361,7 +361,7 @@ try{const g=JSON.parse(localStorage.getItem('apeNodes'));if(g&&g.nodes.every(n=>
 const save=()=>{try{localStorage.setItem('apeNodes',JSON.stringify(G))}catch(e){}};
 function run(n,seen){if(seen.has(n.id))return;seen.add(n.id);const fwd=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())).setY(0).normalize();
 if(n.type==='air'&&grounded)return;if(n.type==='up')vel.y=7;if(n.type==='dash')rig.position.addScaledVector(fwd,.2),vel.addScaledVector(fwd,9);if(n.type==='home')reset();if(n.type==='npc')spawnNpc();if(n.type==='mod'&&names.includes(n.arg))toggle(names.indexOf(n.arg));
-if(n.type==='plat'){const p=cam.getWorldPosition(V()),b=block(p.x,p.y-1.1*scaleK(),p.z,1,.1,1,0x8fe3ff,wood);setTimeout(()=>{S.remove(b.m);b.m.geometry.dispose();boxes.splice(boxes.indexOf(b.b),1)},4000)}
+if(n.type==='plat'){const p=cam.getWorldPosition(V()),b=block(p.x,p.y-1.1*bodyK(),p.z,1,.1,1,0x8fe3ff,wood);setTimeout(()=>{S.remove(b.m);b.m.geometry.dispose();boxes.splice(boxes.indexOf(b.b),1)},4000)}
 const next=()=>G.wires.filter(w=>w[0]===n.id).forEach(w=>{const t=G.nodes.find(x=>x.id===w[1]);if(t)run(t,new Set(seen))});n.type==='wait'?setTimeout(next,1000):next()}
 function fire(type){if(!peer)return;G.nodes.filter(n=>n.type===type).forEach(n=>run(n,new Set()))}
 const el=(tag,p,text,fn)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(fn)e.onclick=fn;p.appendChild(e);return e};
@@ -531,11 +531,11 @@ if(age<6)cNoise(8-age,'bandpass',150,6000,.14,0);
 show={e,g,beams,ring,mine,t:age,m:null,landed:age>9.4}}
 function evStep(dt){others.forEach(o=>{const e=o.st&&o.st.ev;if(e&&typeof e.id==='string'&&!seenEv.has(e.id)&&nums(e.at,3)&&Number.isFinite(e.yaw)&&e.age>=0&&e.age<9&&!show){seenEv.add(e.id);runShow(e,e.age,false)}});
 if(!show)return;const w=show,t=w.t+=dt;w.beams.forEach((b,i)=>{b.visible=t<11;b.rotation.set(Math.sin(t*2+i)*.5,0,Math.cos(t*1.6+i*2)*.5)});
-if(t>8){if(!w.m&&t<10.6)w.m=makeMech(2);const f=Math.min((t-8)/1.4,1),h=60*(1-f*f);if(w.m)poseMech(w.m,{far:true,eye:V(w.e.at[0],w.e.at[1]+2.55+h,w.e.at[2]),yaw:w.e.yaw,E:2.55,on:false,hands:null,f:0,k:null,arm:false,t:null,c:[0,0]});
+if(t>8){if(!w.m&&t<10.6)w.m=makeMech(2);const f=Math.min((t-8)/1.4,1),h=60*(1-f*f);if(w.m)poseMech(w.m,{far:true,eye:V(w.e.at[0],w.e.at[1]+3.1+h,w.e.at[2]),yaw:w.e.yaw,E:3.1,on:false,hands:null,f:0,k:null,arm:false,t:null,c:[0,0]});
 if(f===1&&!w.landed){w.landed=true;cSfx.clunk(0,1);cSfx.clunk(.08,1);cNoise(1.4,'lowpass',900,60,.8,0);cSfx.hydraulic(.3);
 (cVoice||(cVoice=ac.decodeAudioData(Uint8Array.from(atob(cVoiceData),c=>c.charCodeAt(0)).buffer))).then(b=>{const n=ac.createBufferSource();n.buffer=b;n.connect(master);n.start(ac.currentTime+.8)}).catch(oops)}}
 w.ring.visible=w.landed&&t<11;if(w.ring.visible){const k=t-9.4;w.ring.scale.set(1+k*9,1+k*9,1);w.ring.material.opacity=Math.max(0,1-k/1.6)}
-if(t>10.6){if(w.m){dropMech(w.m);w.m=null;if(w.mine&&peer){mech.kind=2;mech.out=true;mech.x=w.e.at[0];mech.y=w.e.at[1];mech.z=w.e.at[2];mech.yaw=w.e.yaw;mech.eye=2.55;mech.armed=false;mech.model=makeMech(2);mech.t=[ARM0(-1),ARM0(1)]}}}
+if(t>10.6){if(w.m){dropMech(w.m);w.m=null;if(w.mine&&peer){mech.kind=2;mech.out=true;mech.x=w.e.at[0];mech.y=w.e.at[1];mech.z=w.e.at[2];mech.yaw=w.e.yaw;mech.eye=stand();mech.armed=false;mech.model=makeMech(2);mech.t=[ARM0(-1),ARM0(1)]}}}
 if(t>11){S.remove(w.g);show=null}}
 function modPage(){devPage();if(!['mod','who','sure','bans'].includes(page))return;
 const G1='#2b4a42',RED='#a8432f',AMB='#8a6420',to=p=>{hold=time+.4;go(p)},head=t=>{bx.fillStyle='#1f4038';bx.fillRect(0,0,640,66);bx.fillStyle='#ffb547';bx.fillRect(0,66,640,4);text(t,320,34,30)};
@@ -600,6 +600,7 @@ function cShell(){const g=new T.Group(),t=new T.Group();g.add(t);t.position.y=-4
 P(t,CR.red,2.3,1.5,1.7,0,4.4,0);P(t,CR.deep,1.7,.5,1.4,0,5.3,-.15);P(t,CR.grey,1.6,1.2,.6,0,4.35,-1.05);for(let n=0;n<6;n++)P(t,CR.black,1.2,.08,.1,0,3.9+n*.17,-1.39);P(t,CR.grey,1.7,.45,1.3,0,3.5,-.05);P(t,CR.deep,1.1,.35,.9,0,3.15,-.1);P(t,CR.haz,.7,.14,.1,0,3.5,.66);
 C(t,CR.grey,.66,.35,0,4.55,.9,'z');const eye=new T.Mesh(new T.SphereGeometry(.46,20,14),CR.eye);eye.position.set(0,4.55,1);const ring=new T.Mesh(new T.TorusGeometry(.54,.09,8,24),CR.steel);ring.position.set(0,4.55,1.12);t.add(eye,ring);for(const x of[-.17,.17])P(t,CR.black,.07,.95,.08,x,4.55,1.45);P(t,CR.red,1.5,.3,.7,0,5.17,.85,.25);
 for(const k of[-1,1]){C(t,CR.steel,.015,1.7,k*.6,6.3,-.9).rotation.set(-.35,0,-k*.12);const x=k*1.1;P(t,CR.red,.95,.7,1.4,x,5.85,-.35);P(t,CR.black,.75,.5,.15,x,5.85,.37);P(t,CR.haz,.8,.12,.45,x,6.24,-.55);for(const u of[-.22,.22])for(const v of[-.12,.12])C(t,CR.steel,.1,.12,x+u,5.85+v,.45,'z');C(t,CR.grey,.55,.8,k*1.45,4.65,0,'x');C(t,CR.steel,.24,.88,k*1.45,4.65,0,'x');P(t,CR.red,.7,.45,1.1,k*1.75,5.2,0,0,0,-k*.3)}
+P(t,CR.black,.8,.45,.14,0,5.62,-.22);for(const k of[-1,1])P(t,CR.haz,.14,.14,.9,k*.62,5.62,.2);P(t,CR.grey,1,.16,.16,0,5.48,.78);
 return g}
 // Crawler preview look: paint, logo, arms, claws, sounds, startup
 const cCanvas=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
@@ -634,7 +635,7 @@ function cSounds(d){if(!ac)return;const arm=!!d.arm;if(arm!==cArm){cArm=arm;cSfx
 function crawler(m){m.g.traverse(o=>{if(o.material===MT.hull)o.material=CR.red;else if(o.material===MT.trim)o.material=CR.deep;else if(o.material===MT.glow)o.material=CR.eye});
 m.shell=cShell();m.shell.scale.setScalar(1.15);m.g.add(m.shell);
 m.arms.forEach(a=>{cPlate(a.fist,CR.deep,.8,.4,.75,0,.1,0);cPlate(a.fist,CR.red,.85,.2,.6,0,.34,0);for(const x of[-.26,0,.26])cPlate(a.fist,CR.grey,.2,.24,.5,x,-.12,-.42)});return cDress(m)}
-function crawlerStep(m,d){m.shell.position.set(0,d.on?-Math.min(1.6,Math.max(.9,d.E-1.9)):-.9,.3).applyAxisAngle(V(0,1,0),d.yaw).add(d.eye);m.shell.rotation.y=d.yaw+Math.PI;
+function crawlerStep(m,d){m.shell.position.set(0,-1.35,.3).applyAxisAngle(V(0,1,0),d.yaw).add(d.eye);m.shell.rotation.y=d.yaw+Math.PI;
 if(m===mech.model&&mech.on)cSounds(d)}
 const makeMech=k=>{if(kindOf(k)===3)return YJ();const m=buildMech();m.kind=2;return crawler(m)};
 function pickMech(k){if(mech.on)return;mech.kind=k;if(mech.model&&mech.model.kind!==k){release();dropMech(mech.model);mech.model=mech.out?makeMech(k):null}}
@@ -692,7 +693,7 @@ const mat=(c,glow)=>{const k=c.join()+(glow?1:0);if(!mats.has(k)){const hex=c[0]
 function make(parent,place,draw){tris=[];draw();const by=new Map();for(const[a,b,c,col,glow]of tris){const m=mat(col,glow);if(!by.has(m))by.set(m,[]);by.get(m).push(...place(a),...place(b),...place(c))}
 const g=new T.Group();for(const[m,list]of by){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(list,3));geo.computeVertexNormals();g.add(new T.Mesh(geo,m))}parent.add(g);return g}
 // preview is +z forward with the floor at 0; the game is -z forward around the pilot's eye
-const eye=p=>[-p[0],p[1]-4.36,.25-p[2]],same=p=>p,UP=1.064,FORE=.911,HINGE=[0,.14,.61];
+const eye=p=>[-p[0],p[1]-4.42,.2-p[2]],same=p=>p,UP=1.064,FORE=.911,HINGE=[0,.08,.56];
 function body(){// body
 beam([0,H(3.15),-.85],[0,H(3.1),.75],2,1.15,D,1.55,.9);beam([0,H(2.8),.45],[0,H(2.85),1.15],1.25,.45,Y,.75,.3);
 for(let i=0;i<4;i++)box(-.33+i*.22,H(2.85),1.17,.1,.18,.06,K);
@@ -726,7 +727,7 @@ const yj=[-1,1].map(s=>{const upper=make(g,same,()=>beam([0,0,0],[0,0,UP],.38,.3
 const elbow=make(g,same,()=>{disc([0,0,0],'x',.32,.52,D);disc([0,0,0],'x',.16,.6,O)}),fist=new T.Group();g.add(fist);
 const turn=p=>[-p[0],p[1],-p[2]],open=make(fist,turn,()=>jaws(false)),shut=make(fist,turn,()=>jaws(true));shut.visible=false;return{s,upper,fore,elbow,fist,open,shut,UP,FORE}});
 return{g,hull,canopy,...gear(g,hull,MT.steel,MT.glow),arms:[],tools:[],yj,kind:3}}})();
-function poseJaw(m,d,q,at){const f=d.f|0;m.hull.scale.set(1,1,1);m.hull.position.copy(d.eye);m.hull.quaternion.copy(q);m.orb.position.set(0,1-d.E,-2.05);m.orb.visible=!d.on;m.canopy.rotation.x=f&1?.95:0;m.canopy.visible=!(m===mech.model&&d.on);
+function poseJaw(m,d,q,at){const f=d.f|0;m.hull.scale.set(1,1,1);m.hull.position.copy(d.eye);m.hull.quaternion.copy(q);m.orb.position.set(0,1-d.E,-2.05);m.orb.visible=!d.on;m.canopy.rotation.x=f&1?.95:0;
 m.yj.forEach((a,i)=>{const h=d.hands&&d.hands[i],p=h?h.p:at(a.s*2.05,-1.96,-.6),sh=at(a.s*1.35,-1.16,.25),el=sh.clone().lerp(p,.5).add(V(a.s*.45,-.3,.47).applyQuaternion(q));
 for(const[o,A,B,L]of[[a.upper,sh,el,a.UP],[a.fore,el,p,a.FORE]]){o.position.copy(A);o.lookAt(B);o.scale.set(1,1,A.distanceTo(B)/L||.001)}
 a.elbow.position.copy(el);a.elbow.quaternion.copy(q);a.fist.position.copy(p);a.fist.quaternion.copy(h?h.q:q);const shut=+(d.c&&d.c[i])>.6&&!!d.on;a.shut.visible=shut;a.open.visible=!shut})}
@@ -744,16 +745,19 @@ const open=.55*(1-Math.min(Math.max(+(d.c&&d.c[i])||0,0),1));a.jaws.forEach(j=>j
 let lamp3=null;
 function mechLight(){const on=mech.on&&M.Headlights;if(on&&!lamp3){lamp3=new T.SpotLight(0xfff2cc,0,45,.6,.5,1);S.add(lamp3,lamp3.target)}if(!lamp3)return;lamp3.intensity=on?1.4:0;if(!on)return;const h=cam.getWorldPosition(V()),f=V(-Math.sin(mech.yaw),0,-Math.cos(mech.yaw));lamp3.position.copy(h).addScaledVector(f,2);lamp3.position.y-=1;lamp3.target.position.copy(h).addScaledVector(f,12);lamp3.target.position.y-=3.5}
 const mechFlags=()=>(M['Canopy open']?1:0)|(M.Headlights?2:0)|(mech.thrust?4:0);
-const stand=()=>2.62;
+const stand=()=>mech.kind===3?2.62:3.1;
+const seatPos=()=>{rig.updateMatrixWorld(true);return rig.localToWorld(mech.seat.clone())};
+// head can lean freely; if you walk off or sit down, the seat comes to you
+function seatStep(){const c=cam.position,q=mech.seat;if(Math.hypot(c.x-q.x,c.z-q.z)>.8||Math.abs(c.y-q.y)>.45)q.copy(c);mech.yaw=rig.rotation.y+mech.seatYaw;return seatPos()}
 const headYaw=()=>new T.Euler().setFromQuaternion(cam.getWorldQuaternion(new T.Quaternion()),'YXZ').y;
 function settle(){hands.forEach(h=>{h.a=null;h.prev=null});vel.set(0,0,0);lastHead=null}
 function moveHead(x,y,z){rig.updateMatrixWorld(true);rig.position.add(V(x,y,z).sub(cam.getWorldPosition(V())))}
 function spawnMech(){if(!peer)return;const y=headYaw(),p=cam.getWorldPosition(V()).add(V(-Math.sin(y)*4,0,-Math.cos(y)*4)),hit=cast(p.clone().add(V(0,1,0)),V(0,-1,0));
-if(mech.on)return;mech.out=true;mech.x=p.x;mech.z=p.z;mech.y=hit?hit.y:0;mech.yaw=y+3.1416;mech.eye=2.55;mech.armed=false;if(!mech.model)mech.model=makeMech(mech.kind);mech.t=[ARM0(-1),ARM0(1)];sfx.warp()}
+if(mech.on)return;mech.out=true;mech.x=p.x;mech.z=p.z;mech.y=hit?hit.y:0;mech.yaw=y+3.1416;mech.eye=stand();mech.armed=false;if(!mech.model)mech.model=makeMech(mech.kind);mech.t=[ARM0(-1),ARM0(1)];sfx.warp()}
 function boardMech(){if(!mech.out||mech.on||!peer)return;rig.updateMatrixWorld(true);if(R.xr.isPresenting){turnBy(mech.yaw-headYaw());mech.real=Math.min(Math.max(cam.position.y,.9),2)}else{yaw=mech.yaw;mech.real=1.6}
-mech.on=true;cBoot();setTimeout(draw);cancel();rig.scale.setScalar(MECH);moveHead(mech.x,mech.y+stand(),mech.z);settle();sfx.warp()}
-function leaveMech(){if(!mech.on)return;rig.updateMatrixWorld(true);const h=cam.getWorldPosition(V()),y=headYaw(),hit=cast(h,V(0,-1,0));release();
-mech.on=false;setTimeout(draw);mech.armed=false;mech.x=h.x;mech.z=h.z;mech.y=hit?hit.y:0;mech.yaw=y;mech.eye=2.55;
+mech.on=true;cBoot();setTimeout(draw);cancel();rig.scale.setScalar(scaleK());if(!R.xr.isPresenting){rig.rotation.y=yaw;cam.position.y=mech.real}moveHead(mech.x,mech.y+stand(),mech.z);mech.seat=cam.position.clone();mech.seatYaw=mech.yaw-rig.rotation.y;settle();sfx.warp()}
+function leaveMech(){if(!mech.on)return;rig.updateMatrixWorld(true);const h=seatPos(),y=headYaw(),hit=cast(h,V(0,-1,0));release();
+mech.on=false;setTimeout(draw);mech.armed=false;mech.x=h.x;mech.z=h.z;mech.y=hit?hit.y:0;mech.eye=stand();
 rig.scale.setScalar(scaleK());moveHead(h.x-Math.sin(y)*2.8,mech.y+.1+(R.xr.isPresenting?cam.position.y:1.6),h.z-Math.cos(y)*2.8);settle();sfx.warp()}
 function despawnMech(){leaveMech();dropMech(mech.model);mech.model=null;mech.out=false}
 // manipulator claws: sticks move them, grip pinches
@@ -784,9 +788,9 @@ function onTop(o){if(o.userData.top)return;o.userData.top=true;o.traverse(m=>{if
 function handsOnTop(){avs[0].arms.forEach(a=>{onTop(a.hand);a.hand.traverse(m=>m.isMesh&&m.material.userData.src&&m.material.color.copy(m.material.userData.src.color))});if(mech.model)mech.model.arms.forEach(a=>onTop(a.fist))}
 function mechStep(dt){screenStep(dt);jobStep();handsOnTop();if(!peer){if(mech.out)despawnMech();hud.visible=false;mechLight();return}manipStep(dt);
 [avs[0].body,...avs[0].arms.flatMap(a=>[a.hand,a.joint,a.sh,...a.parts])].forEach(o=>o.visible=!mech.on);
-if(mech.out){rig.updateMatrixWorld(true);const driving=mech.on,eye=driving?cam.getWorldPosition(V()):V(mech.x,mech.y+mech.eye,mech.z);let hs=null;
-if(driving){const st=myState();mech.yaw+=Math.atan2(Math.sin(headYaw()-mech.yaw),Math.cos(headYaw()-mech.yaw))*Math.min(dt*3,1);hs=st.a.map(a=>({p:V().fromArray(a),q:new T.Quaternion().fromArray(a,3)}))}
-poseMech(mech.model,{eye,yaw:mech.yaw,E:driving?mech.real*MECH:mech.eye,on:driving,hands:hs,arm:M['Manipulator arms'],t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick});
+if(mech.out){rig.updateMatrixWorld(true);const driving=mech.on,eye=driving?seatStep():V(mech.x,mech.y+mech.eye,mech.z);let hs=null;
+if(driving){const st=myState();hs=st.a.map(a=>({p:V().fromArray(a),q:new T.Quaternion().fromArray(a,3)}))}
+poseMech(mech.model,{eye,yaw:mech.yaw,E:driving?stand():mech.eye,on:driving,hands:hs,arm:M['Manipulator arms'],t:mech.t,c:mech.grip,f:mechFlags(),k:mech.stick});
 if(!driving){const orb=mech.model.orb.getWorldPosition(V()),touch=hands.some(h=>h.src&&h.c.getWorldPosition(V()).distanceTo(orb)<.3);if(!touch)mech.armed=true;else if(mech.armed)boardMech()}}
 mechLight();hudStep(dt)}
 // banana cargo jobs
