@@ -316,9 +316,9 @@ try{$('name').value=localStorage.getItem('apeName')||''}catch(e){}if(!$('name').
 $('name').onchange=()=>{try{localStorage.setItem('apeName',$('name').value)}catch(e){}};
 $('code').value=location.hash.slice(1,6).toUpperCase();
 let voiced=0;
-function otherDrone(id,o){const d=o.st.dn;if(!Array.isArray(d)||d.length!==9||!d.every(Number.isFinite)){dropDrone(o);return}
+function otherDrone(id,o){const d=o.st.dn;if(!Array.isArray(d)||d.length!==11||!d.every(Number.isFinite)){dropDrone(o);return}
  if(!o.dr){const m=makeDrone(),g=new T.Group(),h=new T.Group();h.rotation.y=Math.PI;g.add(h);h.add(m.g);m.g.position.set(0,-2.3,0);S.add(g);o.dr={g,m};g.position.set(d[0],d[1],d[2])}
- const{g,m}=o.dr;g.position.lerp(V(d[0],d[1],d[2]),.35);g.quaternion.slerp(new T.Quaternion(d[3],d[4],d[5],d[6]).normalize(),.35);m.tur.rotation.y=d[7]?0:time*2.2;m.fx.pts.visible=!!d[8];g.visible=!o.inv&&!blocked.has(id)}
+ const{g,m}=o.dr;g.position.lerp(V(d[0],d[1],d[2]),.35);g.quaternion.slerp(new T.Quaternion(d[3],d[4],d[5],d[6]).normalize(),.35);m.tur.rotation.set(d[9],d[7]?d[10]:time*2.2,0,'YXZ');m.fx.pts.visible=!!d[8];g.visible=!o.inv&&!blocked.has(id)}
 function dropDrone(o){if(o.dr){dropMech(o.dr.m);S.remove(o.dr.g);o.dr=null}}
 function pose(){const st=myState();apply(avs[0],st);others.forEach((o,id)=>{apply(o.av,o.st);otherMech(o);otherDrone(id,o);o.st.r?o.coat.color.setHSL((time*.2)%1,.65,.5):o.coat.color.copy(o.hue);if(o.tag){o.tag.position.fromArray(o.st.h);o.tag.position.y+=o.st.mx&&o.st.mx.on?1.7:.38*o.st.k;o.tag.material.opacity=Math.max(.25,Math.min(1,1.4-o.tag.position.distanceTo(cam.getWorldPosition(V()))/12))}});hearStep();
 if(time-voiced>2){voiced=time;voiceStep()}
@@ -1016,9 +1016,13 @@ function hover(){const f=V(0,0,-1).applyQuaternion(dr.quaternion);D.yaw=Math.ata
 function land(){D.on=false;D.firing=false;D.wait=1.5;goggles.visible=false;D.v.set(0,0,0);hover()}
 function board_(){D.on=true;D.firing=false;D.flame=myMod;D.boot=1;D.v.set(0,0,0);dr.position.y=D.py;D.home=dr.position.clone();D.home.y-=1.8;D.prev={exit:true};const f=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion()));cam.getWorldPosition(goggles.position);goggles.rotation.y=Math.atan2(-f.x,-f.z);goggles.visible=true;audio()}
 let wasPeer=false;
-function input(){const a=[0,0,0,0],b={};hands.forEach(h=>{const g=h.src&&h.src.gamepad;if(!g)return;const left=h.src.handedness==='left',o=left?0:2;a[o]=g.axes[2]||0;a[o+1]=g.axes[3]||0;const p=i=>!!(g.buttons[i]&&g.buttons[i].pressed);if(left){b.colour=p(0);b.respawn=p(1)}else{b.mode=p(0);b.exit=p(5);b.fire=p(1)}});
+function input(){const a=[0,0,0,0],b={};hands.forEach(h=>{const g=h.src&&h.src.gamepad;if(!g)return;const left=h.src.handedness==='left',o=left?0:2;a[o]=g.axes[2]||0;a[o+1]=g.axes[3]||0;const p=i=>!!(g.buttons[i]&&g.buttons[i].pressed);if(left){b.mode=p(0);b.respawn=p(1)}else{b.fire=p(0);b.exit=p(5)}});
  const k=(p,n)=>(keys[p]?1:0)-(keys[n]?1:0);a[0]+=k('KeyD','KeyA');a[1]+=k('KeyS','KeyW');a[2]+=k('ArrowRight','ArrowLeft');a[3]+=k('ArrowDown','ArrowUp');b.mode=b.mode||!!keys.Digit1;b.colour=b.colour||!!keys.Digit2;b.exit=b.exit||!!keys.KeyG;b.fire=b.fire||!!keys.Space;
  return{a:a.map(v=>Math.abs(v)<.08?0:Math.max(-1,Math.min(1,v))),b}}
+function aim(){let y=0,x=0;const h=hands.find(h=>h.src&&h.src.handedness==='right'),g=h&&h.src.gamepad;
+ if(g&&g.buttons[0]&&g.buttons[0].pressed){const q=goggles.quaternion.clone().invert().multiply(h.ray.getWorldQuaternion(new T.Quaternion())),d=V(0,0,-1).applyQuaternion(q).applyQuaternion(dcam.quaternion);
+  y=Math.atan2(-d.x,-d.z);x=Math.max(-.3,Math.min(1.2,-Math.asin(Math.max(-1,Math.min(1,d.y)))))}
+ body_.tur.rotation.set(x,y,0,'YXZ')}
 function fly(dt){const{a:[yx,th,rx,ry],b}=input(),press=n=>b[n]&&!D.prev[n];
  if(press('mode')){D.mode=(D.mode+1)%3;const f=V(0,0,-1).applyQuaternion(dr.quaternion);D.yaw=Math.atan2(-f.x,-f.z);say_(MODES[D.mode]+' MODE')}
  
@@ -1039,7 +1043,7 @@ function hud(){const x=hx;x.clearRect(0,0,640,480);x.textBaseline='middle';const
  else{const f=V(0,0,-1).applyQuaternion(dr.quaternion),r=V(1,0,0).applyQuaternion(dr.quaternion),u=V(0,1,0).applyQuaternion(dr.quaternion),roll=Math.atan2(r.y,u.y),py=Math.asin(Math.max(-1,Math.min(1,f.y)))*120;
   x.strokeStyle='#ffd23a';x.lineWidth=3;x.save();x.translate(320,240);x.rotate(roll);x.beginPath();x.moveTo(-130,py);x.lineTo(-40,py);x.moveTo(40,py);x.lineTo(130,py);x.stroke();x.restore();x.beginPath();x.arc(320,240,9,0,7);x.stroke();
   t('BANANA CORP',20,26,22,'left','#ffd23a');t(MODES[D.mode],620,26,28,'right','#52ff8a');t(Math.round(D.v.length()*3.6)+' KPH',20,440,38,'left');t('ALT '+Math.round(dr.position.y-(dr.position.x>450?IY:0))+'m',620,440,28,'right');
-  t('HOOPS '+D.score+'   CHECKS '+checks.filter(c=>c.done).length+'/4',320,26,20);t('R TRIG mode  '+(D.flame?'R GRIP fire  ':'')+'B exit',320,470,15);if(D.mt>0)t(D.msg,320,120,34,'center','#ffd23a')}
+  t('HOOPS '+D.score+'   CHECKS '+checks.filter(c=>c.done).length+'/4',320,26,20);t('L TRIG mode  '+(D.flame?'R TRIG fire  ':'')+'B exit',320,470,15);if(D.mt>0)t(D.msg,320,120,34,'center','#ffd23a')}
  htex.needsUpdate=true}
 function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldPosition(V());
  if(!mech.on&&warpWait<=0)stations.forEach((s,i)=>{if(Math.hypot(head.x-s.p.x,head.z-s.p.z)<.8&&Math.abs(head.y-s.p.y-1.3)<1.6){if(D.on)land();i?warp(6,mainY,7.4):warp(IX,IY,0)}});
@@ -1048,7 +1052,7 @@ function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldP
  if(!D.on&&D.wait<=0&&!mech.on){const key=keys.KeyG;pads.forEach((p,i)=>{if(!D.on&&(hands.some(h=>h.src&&h.c.getWorldPosition(V()).distanceTo(p)<.25)||(key&&head.distanceTo(p)<2.5))){launch(p,false);D.prev={exit:true}}})}
  if(head.x>450||D.on&&dr.position.x>450)hoops.forEach(o=>{o.hit-=dt;o.seed.forEach(([a,off,d],i)=>{const f=(off+time*1.4)%1,r=2.3+d*f*2,j=i*3;o.a[j]=Math.cos(a)*r;o.a[j+1]=Math.sin(a)*r+f*.8;o.a[j+2]=d;o.col[j]=1-f*.4;o.col[j+1]=.75*(1-f)*(o.hit>0?1.3:1);o.col[j+2]=o.hit>0?1-f:.1*(1-f)});o.geo.attributes.position.needsUpdate=o.geo.attributes.color.needsUpdate=true});
  if(wasPeer&&!peer){if(D.on)land();dr.visible=false;}wasPeer=!!peer;
-  D.spin=(D.spin||0)+dt*2.2;body_.tur.rotation.y=D.on?0:D.spin;
+  D.spin=(D.spin||0)+dt*2.2;if(D.on)aim();else body_.tur.rotation.set(0,D.spin,0,'YXZ');
   if(!D.on&&dr.visible){dr.position.y=D.py+Math.sin(time*2)*.12;if(D.wait<=0&&!mech.on&&(hands.some(h=>h.src&&h.c.getWorldPosition(V()).distanceTo(dr.position)<1.5)||keys.KeyG&&head.distanceTo(dr.position)<4.5))board_()}
   if(D.on){fly(dt);if(D.on){props.forEach((p,i)=>p.rotation.y+=(i%2?1:-1)*38*dt);
   hoops.forEach(o=>{const d=dr.position.clone().sub(o.c),s=d.dot(o.n),side=Math.sign(s);if(o.side&&side!==o.side&&d.addScaledVector(o.n,-s).length()<2.2&&o.hit<=0){D.score++;o.hit=1.5;say_('HOOP!')}o.side=side})}}
@@ -1056,7 +1060,7 @@ function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldP
  burn(dt);if(D.on){hud();const prev=R.getRenderTarget(),xr=R.xr.enabled;goggles.visible=false;R.xr.enabled=false;R.setRenderTarget(rt);const head_=avs[0].head;head_.visible=true;R.render(S,dcam);head_.visible=false;R.setRenderTarget(prev);R.xr.enabled=xr;goggles.visible=true}}
 islesStep.spawn=flame=>{const p=cam.getWorldPosition(V()),f=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion()));f.y=0;p.addScaledVector(f.normalize(),3.5).y-=1.2;launch(p,flame);D.yaw=Math.atan2(-f.x,-f.z);dr.quaternion.setFromAxisAngle(V(0,1,0),D.yaw);D.prev={exit:true}};
 islesStep.flying=()=>D.on;
-islesStep.state=()=>dr.visible?[...dr.position.toArray(),...dr.quaternion.toArray(),D.on?1:0,D.on&&D.firing?1:0]:null;
+islesStep.state=()=>dr.visible?[...dr.position.toArray(),...dr.quaternion.toArray(),D.on?1:0,D.on&&D.firing?1:0,body_.tur.rotation.x,D.on?body_.tur.rotation.y:0]:null;
 islesStep.stow=()=>{if(D.on)land();dr.visible=false};
 // the unveiled drone stays: yours becomes the flyable one, other people's just floats
 islesStep.park=(e,m,mine)=>{if(mine){dropMech(m);if(D.on)return;dr.position.set(e.at[0],e.at[1]+3,e.at[2]);dr.quaternion.setFromAxisAngle(V(0,1,0),e.yaw+Math.PI);dr.visible=true;D.flame=myMod;D.wait=.5;D.v.set(0,0,0);hover();D.home=dr.position.clone();D.home.y-=1.8}else dropMech(m)};
