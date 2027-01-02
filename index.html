@@ -633,9 +633,15 @@ const SBOARD=[['Air horn','sound',()=>[0,.22,.44].forEach((d,i)=>[311,392,466].f
 ['Ding','dot',()=>{tone(1319,1319,.9,'sine',.4);tone(2637,2637,.5,'sine',.1)}],
 ['Laser','bolt',()=>tone(1600,120,.35,'square',.14)],
 ['Hoot','ape',()=>sfx.hoot(cam.getWorldPosition(V()))]];
+// online sounds from myinstants.com. Add more at the END: [button name, mp3 file name]
+[['Vine boom','vine-boom'],['Faaah','faaah'],['Fart','dry-fart'],['Bruh','movie_1'],['Metal pipe','metal-pipe-clang'],['Bone crack','bone-crack'],['Rizz','rizz-sound-effect'],['Ding 2','ding-sound-effect_2'],['Anime wow','anime-wow-sound-effect']].forEach(([l,f])=>{const a=new Audio('https://www.myinstants.com/media/sounds/'+f+'.mp3');a.preload='auto';SBOARD.push([l,'sound',()=>{if(!M.Sound)return;const c=a.cloneNode();c.volume=.6;c.play().catch(()=>{msg='Could not load '+l;paintBoard()})}])});
+let sbTop=0,sbNext=0;
+function sbScroll(d){const t=Math.max(0,Math.min(Math.ceil(SBOARD.length/6)-1,sbTop+d));if(t!==sbTop){sbTop=t;paintBoard()}}
+addEventListener('wheel',e=>{if(page==='sb'&&board.visible)sbScroll(Math.sign(e.deltaY))});
 function playSb(n){if(time-sbLast<.8)return;sbLast=time;audio();SBOARD[n][2]();sbEv={id:Math.random().toString(36).slice(2,10),n,t0:time};msg=M.Sound?SBOARD[n][0]+' played':'Turn Sound on to hear it';paintBoard()}
 const sbSend=()=>sbEv&&myMod&&time-sbEv.t0<2?{id:sbEv.id,n:sbEv.n}:null;
-function sbStep(){others.forEach((o,id)=>{const e=o.st&&o.st.sb;if(e&&typeof e.id==='string'&&Number.isInteger(e.n)&&SBOARD[e.n]&&!seenSb.has(e.id)){seenSb.add(e.id);if(!muted.has(id)&&!blocked.has(id))SBOARD[e.n][2]()}})}
+function sbStep(){if(page==='sb'&&board.visible&&time>sbNext){const h=hands.find(h=>h.src&&h.src.handedness==='right'),y=h&&h.src.gamepad&&h.src.gamepad.axes[3]||0;if(Math.abs(y)>.6){sbNext=time+.25;sbScroll(Math.sign(y))}}
+others.forEach((o,id)=>{const e=o.st&&o.st.sb;if(e&&typeof e.id==='string'&&Number.isInteger(e.n)&&SBOARD[e.n]&&!seenSb.has(e.id)){seenSb.add(e.id);if(!muted.has(id)&&!blocked.has(id))SBOARD[e.n][2]()}})}
 function modPage(){if(!MODP.includes(page))return;
 const to=p=>{hold=time+.4;who=null;len=null;go(p)},again=()=>{hold=time+.4;paintBoard()};
 text(myRole==='rookie'?'Junior Moderator':'Senior mod',28,34,28,200);bui.list[bui.list.length-1].align='left';
@@ -657,7 +663,7 @@ if(myRole==='senior'&&who.role!=='senior'){const has=who.role==='rookie';btn(276
 text('Ban for',442,269,16,300,'#93b3a2');LEN.forEach((l,i)=>btn(276+(i%3)*112,280+Math.floor(i/3)*43,108,40,l[0],()=>{len=l;again()},{px:17,tone:len===l?'red':'base'}));
 if(len){btn(276,368,120,40,'Cancel',()=>{len=null;again()});btn(404,368,204,40,'Ban '+len[0],()=>act('/ban',{ticket:who.ticket,minutes:len[1]}),{tone:'red'})}}}}
 if(page==='bans'){bans.slice(0,5).forEach((b,i)=>btn(40,128+i*54,560,50,'Unban '+String(b.name),()=>act('/unban',{number:b.number}),{icon:'back'}));if(!bans.length)text('No one is banned.',320,240,24,500,'#93b3a2')}
-if(page==='sb'){SBOARD.forEach(([l,ic],i)=>btn(20+(i%4)*152,132+Math.floor(i/4)*128,144,118,l,()=>playSb(i),{icon:ic}));text('Everyone in the server hears these.',320,394,18,600,'#93b3a2')}
+if(page==='sb'){SBOARD.slice(sbTop*6,sbTop*6+6).forEach(([l,ic],i)=>btn(20+(i%3)*203,132+Math.floor(i/3)*122,194,112,l,()=>playSb(sbTop*6+i),{icon:ic}));text('Page '+(sbTop+1)+' of '+Math.ceil(SBOARD.length/6),240,440,20,140);btn(320,414,140,52,'Back',()=>{hold=time+.25;sbScroll(-1)});btn(480,414,140,52,'Next',()=>{hold=time+.25;sbScroll(1)});text('Everyone in the server hears these.',320,394,18,600,'#93b3a2')}
 if(page==='events'){const off=M['Uniform off'];btn(20,128,600,56,'Uniform: '+(off?'off':'on'),()=>{if(!myMod)return;M['Uniform off']=!off;draw();again()},{icon:'shirt',tone:off?'base':'on'});
 [['Unveil Crawler','mech',2,'red'],['Unveil Yellow Jaw','mech',3,'base'],['Unveil Drone','jet',4,'base']].forEach(([l,ic,k,c],i)=>btn(20+i*203,192,194,66,l,()=>startEvent(k),{icon:ic,tone:c,px:18}));
 [['Spawn drone','plus',false],['Flame drone','fire',true]].forEach(([l,ic,f],i)=>btn(20+i*305,266,295,62,l,()=>{if(mech.on){msg='Get out of mech first';return paintBoard()}board.visible=false;islesStep.spawn(f)},{icon:ic,tone:f?'red':'base'}));
