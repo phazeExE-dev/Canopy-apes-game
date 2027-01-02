@@ -959,7 +959,7 @@ const islesStep=(()=>{
 const IX=900,IY=40,ms_=(c,r=.7,m=.2)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),lit=c=>new T.MeshBasicMaterial({color:c});
 const K={grey:ms_(0x737983,.5,.4),dk:ms_(0x353a43),yel:ms_(0xd9a400,.4),blk:ms_(0x141414,.5),rock:ms_(0x514b47,1,0),grass:ms_(0x55853c,1,0),pine:ms_(0x2c5733,1,0),wood:ms_(0x8a5c34,1,0),mtn:ms_(0x565a66,1,0),snow:ms_(0xe3e9f2),cyan:lit(0x39e6ff),green:lit(0x52ff8a),red:lit(0xff5533)};
 const put=(g,m,x,y,z,p=S)=>mesh(g,m,x,y,z,p),bx=(w,h,d)=>new T.BoxGeometry(w,h,d),cy=(a,b,h,n=12)=>new T.CylinderGeometry(a,b,h,n);
-function sign(t,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const q=c.getContext('2d');q.fillStyle='#101418';q.fillRect(0,0,512,96);q.fillStyle='#ffd23a';q.font='bold 46px sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,256,50);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(2.4,.45,1);s.position.set(x,y,z);S.add(s)}
+function sign(t,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const q=c.getContext('2d');q.fillStyle='#101418';q.fillRect(0,0,512,96);q.fillStyle='#ffd23a';q.font='bold 46px sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,256,50);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(2.4,.45,1);s.position.set(x,y,z);S.add(s);return s}
 // platform and islands (grass tops and planks are solid)
 solid(put(bx(12,.6,12),K.grey,IX,IY-.3,0));put(cy(4,1,4,8),K.dk,IX,IY-2.6,0);
 for(let i=0;i<24;i++){const u=-5.75+i*.5;for(const[a,b]of[[u,5.9],[u,-5.9],[5.9,u],[-5.9,u]])put(bx(.35,.06,.2),i%2?K.yel:K.blk,IX+a,IY+.03,b)}
@@ -975,8 +975,8 @@ const hoops=[[-9,5,14,.9],[-22,8,-4,0],[-2,10,-22,1.6],[20,11,-8,.2],[9,8,16,2.1
  for(let i=0;i<N;i++)seed.push([Math.random()*6.283,Math.random(),Math.random()*.3-.15]);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(a,3));geo.setAttribute('color',new T.BufferAttribute(col,3));const pts=new T.Points(geo,new T.PointsMaterial({size:.4,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));pts.frustumCulled=false;g.add(pts);
  return{c,n:V(Math.sin(ry),0,Math.cos(ry)),geo,a,col,seed,side:0,hit:0}});
 // transporters on both maps, and a drone launch console beside each
-function station(x,y,z,label){put(cy(1.2,1.35,.12,32),K.blk,x,y+.06,z);put(new T.TorusGeometry(1.05,.08,8,40),K.cyan,x,y+.14,z).rotation.x=Math.PI/2;for(const s of[-1,1]){put(bx(.24,2.4,.3),K.yel,x+s*1.2,y+1.2,z);put(bx(.05,2,.1),K.cyan,x+s*1.06,y+1.2,z);put(new T.SphereGeometry(.1,8,8),K.green,x+s*1.2,y+2.65,z)}put(bx(2.65,.28,.35),K.yel,x,y+2.45,z);sign('BANANA CORP > '+label,x,y+2.95,z);
- const rings=[0,1,2].map(()=>{const r=put(new T.TorusGeometry(.9,.02,6,32),K.cyan,x,y,z);r.rotation.x=Math.PI/2;return r});return{p:V(x,y,z),rings}}
+function station(x,y,z,label){put(cy(1.2,1.35,.12,32),K.blk,x,y+.06,z);put(new T.TorusGeometry(1.05,.08,8,40),K.cyan,x,y+.14,z).rotation.x=Math.PI/2;for(const s of[-1,1]){put(bx(.24,2.4,.3),K.yel,x+s*1.2,y+1.2,z);put(bx(.05,2,.1),K.cyan,x+s*1.06,y+1.2,z);put(new T.SphereGeometry(.1,8,8),K.green,x+s*1.2,y+2.65,z)}put(bx(2.65,.28,.35),K.yel,x,y+2.45,z);const tag=sign('BANANA CORP > '+label,x,y+2.8,z);tag.scale.set(1.3,.244,1);
+ const rings=[0,1,2].map(()=>{const r=put(new T.TorusGeometry(.9,.02,6,32),K.cyan,x,y,z);r.rotation.x=Math.PI/2;return r});return{p:V(x,y,z),rings,tag}}
 function pad(x,y,z){put(bx(.2,.9,.2),K.dk,x,y+.45,z);put(bx(.5,.1,.35),K.yel,x,y+.95,z);put(new T.SphereGeometry(.07,10,8),K.red,x,y+1.05,z);sign('TOUCH TO FLY',x,y+1.45,z);return V(x,y+1.05,z)}
 const mainY=groundY(6,5),stations=[station(6,mainY,5,'ISLES'),station(IX+3,IY,0,'HOME')],pads=[pad(3.6,groundY(3.6,5),5),pad(IX-2,IY,2)];
 let warpWait=0,onIsles=false;
@@ -1036,7 +1036,8 @@ function hud(){const x=hx;x.clearRect(0,0,640,480);x.textBaseline='middle';const
  htex.needsUpdate=true}
 function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldPosition(V());
  if(!mech.on&&warpWait<=0)stations.forEach((s,i)=>{if(Math.hypot(head.x-s.p.x,head.z-s.p.z)<.8&&Math.abs(head.y-s.p.y-1.3)<1.6){if(D.on)land();i?warp(6,mainY,7.4):warp(IX,IY,0)}});
- stations.forEach(s=>s.rings.forEach((r,i)=>r.position.y=s.p.y+.15+((time*.6+i/3)%1)*2.1));
+ stations.forEach(s=>s.tag.visible=head.distanceTo(s.p)<8);
+  stations.forEach(s=>s.rings.forEach((r,i)=>r.position.y=s.p.y+.15+((time*.6+i/3)%1)*2.1));
  if(!D.on&&D.wait<=0&&!mech.on){const key=keys.KeyG;pads.forEach((p,i)=>{if(!D.on&&(hands.some(h=>h.src&&h.c.getWorldPosition(V()).distanceTo(p)<.25)||(key&&head.distanceTo(p)<2.5))){launch(p,false);D.prev={exit:true}}})}
  if(head.x>450||D.on&&dr.position.x>450)hoops.forEach(o=>{o.hit-=dt;o.seed.forEach(([a,off,d],i)=>{const f=(off+time*1.4)%1,r=2.3+d*f*2,j=i*3;o.a[j]=Math.cos(a)*r;o.a[j+1]=Math.sin(a)*r+f*.8;o.a[j+2]=d;o.col[j]=1-f*.4;o.col[j+1]=.75*(1-f)*(o.hit>0?1.3:1);o.col[j+2]=o.hit>0?1-f:.1*(1-f)});o.geo.attributes.position.needsUpdate=o.geo.attributes.color.needsUpdate=true});
  if(D.on){fly(dt);if(D.on){props.forEach((p,i)=>p.rotation.y+=(i%2?1:-1)*38*dt);
@@ -1044,8 +1045,9 @@ function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldP
  checks.forEach((c,i)=>{if(!c.done&&(head.distanceTo(c.p)<2||D.on&&dr.position.distanceTo(c.p)<2)){c.done=true;c.ring.material=K.green;say_('CHECKPOINT '+(i+1))}});
  burn(dt);if(D.on){hud();const prev=R.getRenderTarget(),xr=R.xr.enabled;goggles.visible=false;R.xr.enabled=false;R.setRenderTarget(rt);R.render(S,dcam);R.setRenderTarget(prev);R.xr.enabled=xr;goggles.visible=true}}
 islesStep.spawn=flame=>{const p=cam.getWorldPosition(V()),f=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion()));f.y=0;p.addScaledVector(f.normalize(),1.5).y-=1.2;launch(p,flame);D.yaw=Math.atan2(-f.x,-f.z);dr.quaternion.setFromAxisAngle(V(0,1,0),D.yaw);D.prev={exit:true}};
+islesStep.flying=()=>D.on;
 return islesStep})();
 R.setAnimationLoop(ms=>{try{const dt=Math.min((ms-last)/1000,.033)||.011;last=ms;time+=dt;ripple.offset.x=time*.03;fall.offset.y=time*.9;const pp=petals.geometry.attributes.position;for(let i=0;i<pp.count;i++){let y=pp.getY(i)-dt*.5;if(y<0)y=10;pp.setY(i,y);pp.setX(i,pp.getX(i)+Math.sin(time+i)*dt*.3)}pp.needsUpdate=true;
-fx();if(!D.on)R.xr.isPresenting?vrMove(dt):deskMove(dt);else vel.set(0,0,0);heldStep(dt);body();body();rig.updateMatrixWorld(true);lastHead=cam.getWorldPosition(V());extras(dt);npcStep(dt);itemStep(dt);soundStep(dt);if(rig.position.x>450){if(rig.position.y<IY-18)warp(IX,IY,0)}else if(rig.position.y<-10)reset();
+fx();if(!islesStep.flying())R.xr.isPresenting?vrMove(dt):deskMove(dt);else vel.set(0,0,0);heldStep(dt);body();body();rig.updateMatrixWorld(true);lastHead=cam.getWorldPosition(V());extras(dt);npcStep(dt);itemStep(dt);soundStep(dt);if(rig.position.x>450){if(rig.position.y<IY-18)warp(IX,IY,0)}else if(rig.position.y<-10)reset();
 if(cycle&&admin()){clock+=dt;setDay(50-50*Math.cos(clock/(cycle*60)*6.283))}grabStep(dt);mechStep(dt);flameStep(dt);previewStep();fireStep();islesStep(dt);lobbyStep();glass.visible=cam.getWorldPosition(V()).distanceTo(glass.position)<8;bayGlass.visible=cam.getWorldPosition(V()).distanceTo(bayGlass.position)<28;pose();flies.position.y=Math.sin(time)*.3}catch(e){oops(e)}R.render(S,cam)});
 </script></body></html>
