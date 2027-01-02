@@ -1001,6 +1001,7 @@ const gun=new T.Group();gun.position.set(0,-.09,-.04);gun.visible=false;dr.add(g
 const FN=320,fp=new Float32Array(FN*3),fc=new Float32Array(FN*3),fv=Array.from({length:FN},()=>V()),age=new Float32Array(FN).fill(9),fg=new T.BufferGeometry();
 fg.setAttribute('position',new T.BufferAttribute(fp,3));fg.setAttribute('color',new T.BufferAttribute(fc,3));
 const fire_=new T.Points(fg,new T.PointsMaterial({size:.3,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));fire_.frustumCulled=false;S.add(fire_);
+for(const m of[glass,bayGlass]){const draw=m.onBeforeRender;m.onBeforeRender=function(...a){const v=body_.g.visible;body_.g.visible=true;draw.apply(this,a);body_.g.visible=v}}
 function burn(dt){let n=D.on&&D.firing?Math.ceil(dt*450):0;dr.updateMatrixWorld(true);const q=body_.tur.getWorldQuaternion(new T.Quaternion());
  for(let i=0;i<FN;i++){const j=i*3;if(age[i]>=.5){if(n<=0){fc[j]=fc[j+1]=fc[j+2]=0;continue}n--;age[i]=Math.random()*.05;const p=body_.tur.localToWorld(V(0,-.02,.6));fp.set([p.x,p.y,p.z],j);
    fv[i].set((Math.random()-.5)*2.4,(Math.random()-.5)*2.4,11+Math.random()*4).applyQuaternion(q).add(D.v)}
@@ -1062,7 +1063,7 @@ function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldP
   if(D.on){fly(dt);if(D.on){props.forEach((p,i)=>p.rotation.y+=(i%2?1:-1)*38*dt);
   hoops.forEach(o=>{const d=dr.position.clone().sub(o.c),s=d.dot(o.n),side=Math.sign(s);if(o.side&&side!==o.side&&d.addScaledVector(o.n,-s).length()<2.2&&o.hit<=0){D.score++;o.hit=1.5;say_('HOOP!')}o.side=side})}}
  checks.forEach((c,i)=>{if(!c.done&&(head.distanceTo(c.p)<2||D.on&&dr.position.distanceTo(c.p)<2)){c.done=true;c.ring.material=K.green;say_('CHECKPOINT '+(i+1))}});
- burn(dt);if(D.on){hud();const prev=R.getRenderTarget(),xr=R.xr.enabled;goggles.visible=false;R.xr.enabled=false;R.setRenderTarget(rt);const head_=avs[0].head;head_.visible=true;body_.g.visible=false;R.render(S,dcam);body_.g.visible=true;head_.visible=false;R.setRenderTarget(prev);R.xr.enabled=xr;goggles.visible=true}}
+ burn(dt);if(D.on){hud();const prev=R.getRenderTarget(),xr=R.xr.enabled;goggles.visible=false;R.xr.enabled=false;R.setRenderTarget(rt);const head_=avs[0].head;head_.visible=true;body_.g.visible=false;const was=[glass.visible,bayGlass.visible],eye=dcam.getWorldPosition(V());glass.visible=eye.distanceTo(glass.position)<8;bayGlass.visible=eye.distanceTo(bayGlass.position)<28;R.render(S,dcam);[glass.visible,bayGlass.visible]=was;body_.g.visible=true;head_.visible=false;R.setRenderTarget(prev);R.xr.enabled=xr;goggles.visible=true}}
 islesStep.spawn=flame=>{const p=cam.getWorldPosition(V()),f=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion()));f.y=0;p.addScaledVector(f.normalize(),3.5).y-=1.2;launch(p,flame);D.yaw=Math.atan2(-f.x,-f.z);dr.quaternion.setFromAxisAngle(V(0,1,0),D.yaw);D.prev={exit:true}};
 islesStep.flying=()=>D.on;
 islesStep.state=()=>dr.visible?[...dr.position.toArray(),...dr.quaternion.toArray(),D.on?1:0,D.on&&D.firing?1:0,body_.tur.rotation.x,D.on?body_.tur.rotation.y:0]:null;
