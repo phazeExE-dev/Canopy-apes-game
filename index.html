@@ -317,7 +317,7 @@ $('name').onchange=()=>{try{localStorage.setItem('apeName',$('name').value)}catc
 $('code').value=location.hash.slice(1,6).toUpperCase();
 let voiced=0;
 function otherDrone(id,o){const d=o.st.dn;if(!Array.isArray(d)||d.length!==11||!d.every(Number.isFinite)){dropDrone(o);return}
- if(!o.dr){const m=makeDrone(),g=new T.Group(),h=new T.Group();h.rotation.y=Math.PI;g.add(h);h.add(m.g);m.g.position.set(0,-2.3,0);S.add(g);o.dr={g,m};g.position.set(d[0],d[1],d[2])}
+ if(!o.dr){const m=makeDrone();m.fx.sp=5;m.fx.pts.material.size=.45;const g=new T.Group(),h=new T.Group();h.rotation.y=Math.PI;g.add(h);h.add(m.g);m.g.position.set(0,-2.3,0);S.add(g);o.dr={g,m};g.position.set(d[0],d[1],d[2])}
  const{g,m}=o.dr;g.position.lerp(V(d[0],d[1],d[2]),.35);g.quaternion.slerp(new T.Quaternion(d[3],d[4],d[5],d[6]).normalize(),.35);m.tur.rotation.set(d[9],d[7]?d[10]:time*2.2,0,'YXZ');m.fx.pts.visible=!!d[8];g.visible=!o.inv&&!blocked.has(id)}
 function dropDrone(o){if(o.dr){dropMech(o.dr.m);S.remove(o.dr.g);o.dr=null}}
 function pose(){const st=myState();apply(avs[0],st);others.forEach((o,id)=>{apply(o.av,o.st);otherMech(o);otherDrone(id,o);o.st.r?o.coat.color.setHSL((time*.2)%1,.65,.5):o.coat.color.copy(o.hue);if(o.tag){o.tag.position.fromArray(o.st.h);o.tag.position.y+=o.st.mx&&o.st.mx.on?1.7:.38*o.st.k;o.tag.material.opacity=Math.max(.25,Math.min(1,1.4-o.tag.position.distanceTo(cam.getWorldPosition(V()))/12))}});hearStep();
@@ -723,7 +723,7 @@ const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute
 const pts=new T.Points(pg,new T.PointsMaterial({size:.3,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
 pts.position.set(x,y,z);pts.frustumCulled=false;parent.add(pts);const f={pts,pg,pp,pc,pv,pa,pl,PN,acc:0};FX.push(f);return f}
 function flameSpawn(f,i){const a=Math.random()*Math.PI*2,r=Math.random()*.25,j=i*3;f.pp[j]=Math.cos(a)*r;f.pp[j+1]=0;f.pp[j+2]=Math.sin(a)*r;
- f.pv[j]=Math.cos(a)*(.4+Math.random()*.6);f.pv[j+1]=-(3+Math.random()*1.5);f.pv[j+2]=Math.sin(a)*(.4+Math.random()*.6);f.pl[i]=0;f.pa[i]=.35+Math.random()*.3}
+ f.pv[j]=Math.cos(a)*(.4+Math.random()*.6);f.pv[j+1]=-(3+Math.random()*1.5);f.pv[j+2]=Math.sin(a)*(.4+Math.random()*.6);f.pl[i]=0;f.pa[i]=.35+Math.random()*.3;const k=f.sp||1;f.pv[j]*=k*.5+.5;f.pv[j+1]*=k;f.pv[j+2]*=k*.5+.5}
 function flameStep(dt){FX=FX.filter(inScene);for(const f of FX){const on=!!(f.pts.parent&&f.pts.parent.visible);f.acc+=on?dt*160:0;
  for(let i=0;i<f.PN;i++){const j=i*3;
   if(f.pl[i]>=f.pa[i]){if(on&&f.acc>=1){f.acc-=1;flameSpawn(f,i)}else{f.pc[j]=f.pc[j+1]=f.pc[j+2]=0;f.pp[j+1]=-999;continue}}
@@ -1000,10 +1000,15 @@ const gun=new T.Group();gun.position.set(0,-.09,-.04);gun.visible=false;dr.add(g
 
 const FN=320,fp=new Float32Array(FN*3),fc=new Float32Array(FN*3),fv=Array.from({length:FN},()=>V()),age=new Float32Array(FN).fill(9),fg=new T.BufferGeometry();
 fg.setAttribute('position',new T.BufferAttribute(fp,3));fg.setAttribute('color',new T.BufferAttribute(fc,3));
-const fire_=new T.Points(fg,new T.PointsMaterial({size:.2,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));fire_.frustumCulled=false;S.add(fire_);
-function burn(){body_.fx.pts.visible=D.on&&D.firing}
+const fire_=new T.Points(fg,new T.PointsMaterial({size:.3,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));fire_.frustumCulled=false;S.add(fire_);
+function burn(dt){let n=D.on&&D.firing?Math.ceil(dt*450):0;dr.updateMatrixWorld(true);const q=body_.tur.getWorldQuaternion(new T.Quaternion());
+ for(let i=0;i<FN;i++){const j=i*3;if(age[i]>=.5){if(n<=0){fc[j]=fc[j+1]=fc[j+2]=0;continue}n--;age[i]=Math.random()*.05;const p=body_.tur.localToWorld(V(0,-.02,.6));fp.set([p.x,p.y,p.z],j);
+   fv[i].set((Math.random()-.5)*2.4,(Math.random()-.5)*2.4,11+Math.random()*4).applyQuaternion(q).add(D.v)}
+  age[i]+=dt;fv[i].multiplyScalar(Math.exp(-3*dt)).y+=3*dt;fp[j]+=fv[i].x*dt;fp[j+1]+=fv[i].y*dt;fp[j+2]+=fv[i].z*dt;
+  const f=Math.min(1,age[i]/.5);fc[j]=1-f*.6;fc[j+1]=.85*(1-f)*(1-f);fc[j+2]=.35*Math.pow(1-f,4)}
+ fg.attributes.position.needsUpdate=fg.attributes.color.needsUpdate=true}
 const MODES=['ANGLE','HORIZON','ACRO'],D={on:false,mode:0,v:V(),yaw:0,boot:0,prev:{},wait:0,msg:'',mt:0,score:0,home:0};
-const rt=new T.WebGLRenderTarget(640,480),dcam=new T.PerspectiveCamera(100,4/3,.05,450);dcam.position.set(0,0,-1.95);dcam.rotation.x=.17;dr.add(dcam);
+const rt=new T.WebGLRenderTarget(640,480),dcam=new T.PerspectiveCamera(100,4/3,.05,450);dcam.position.set(0,.07,-.2);dcam.rotation.x=.17;dr.add(dcam);
 const hc=document.createElement('canvas');hc.width=640;hc.height=480;const hx=hc.getContext('2d'),htex=new T.CanvasTexture(hc),goggles=new T.Group();goggles.visible=false;S.add(goggles);
 // black FPV room: local only, drawn over the world, screen stays put so you can look around it
 const flat=o=>new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,fog:false,...o});
@@ -1049,7 +1054,7 @@ function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldP
  if(!mech.on&&warpWait<=0)stations.forEach((s,i)=>{if(Math.hypot(head.x-s.p.x,head.z-s.p.z)<.8&&Math.abs(head.y-s.p.y-1.3)<1.6){if(D.on)land();i?warp(6,mainY,7.4):warp(IX,IY,0)}});
  stations.forEach(s=>s.tag.visible=head.distanceTo(s.p)<8);
   stations.forEach(s=>s.rings.forEach((r,i)=>r.position.y=s.p.y+.15+((time*.6+i/3)%1)*2.1));
- if(!D.on&&D.wait<=0&&!mech.on){const key=keys.KeyG;pads.forEach((p,i)=>{if(!D.on&&(hands.some(h=>h.src&&h.c.getWorldPosition(V()).distanceTo(p)<.25)||(key&&head.distanceTo(p)<2.5))){launch(p,false);D.prev={exit:true}}})}
+ if(!D.on&&D.wait<=0&&!mech.on){const key=keys.KeyG;pads.forEach((p,i)=>{if(!D.on&&(hands.some(h=>h.src&&h.c.getWorldPosition(V()).distanceTo(p)<.25)||(key&&head.distanceTo(p)<2.5))){launch(p,true);D.prev={exit:true}}})}
  if(head.x>450||D.on&&dr.position.x>450)hoops.forEach(o=>{o.hit-=dt;o.seed.forEach(([a,off,d],i)=>{const f=(off+time*1.4)%1,r=2.3+d*f*2,j=i*3;o.a[j]=Math.cos(a)*r;o.a[j+1]=Math.sin(a)*r+f*.8;o.a[j+2]=d;o.col[j]=1-f*.4;o.col[j+1]=.75*(1-f)*(o.hit>0?1.3:1);o.col[j+2]=o.hit>0?1-f:.1*(1-f)});o.geo.attributes.position.needsUpdate=o.geo.attributes.color.needsUpdate=true});
  if(wasPeer&&!peer){if(D.on)land();dr.visible=false;}wasPeer=!!peer;
   D.spin=(D.spin||0)+dt*2.2;if(D.on)aim();else body_.tur.rotation.set(0,D.spin,0,'YXZ');
@@ -1057,7 +1062,7 @@ function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldP
   if(D.on){fly(dt);if(D.on){props.forEach((p,i)=>p.rotation.y+=(i%2?1:-1)*38*dt);
   hoops.forEach(o=>{const d=dr.position.clone().sub(o.c),s=d.dot(o.n),side=Math.sign(s);if(o.side&&side!==o.side&&d.addScaledVector(o.n,-s).length()<2.2&&o.hit<=0){D.score++;o.hit=1.5;say_('HOOP!')}o.side=side})}}
  checks.forEach((c,i)=>{if(!c.done&&(head.distanceTo(c.p)<2||D.on&&dr.position.distanceTo(c.p)<2)){c.done=true;c.ring.material=K.green;say_('CHECKPOINT '+(i+1))}});
- burn(dt);if(D.on){hud();const prev=R.getRenderTarget(),xr=R.xr.enabled;goggles.visible=false;R.xr.enabled=false;R.setRenderTarget(rt);const head_=avs[0].head;head_.visible=true;R.render(S,dcam);head_.visible=false;R.setRenderTarget(prev);R.xr.enabled=xr;goggles.visible=true}}
+ burn(dt);if(D.on){hud();const prev=R.getRenderTarget(),xr=R.xr.enabled;goggles.visible=false;R.xr.enabled=false;R.setRenderTarget(rt);const head_=avs[0].head;head_.visible=true;body_.g.visible=false;R.render(S,dcam);body_.g.visible=true;head_.visible=false;R.setRenderTarget(prev);R.xr.enabled=xr;goggles.visible=true}}
 islesStep.spawn=flame=>{const p=cam.getWorldPosition(V()),f=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion()));f.y=0;p.addScaledVector(f.normalize(),3.5).y-=1.2;launch(p,flame);D.yaw=Math.atan2(-f.x,-f.z);dr.quaternion.setFromAxisAngle(V(0,1,0),D.yaw);D.prev={exit:true}};
 islesStep.flying=()=>D.on;
 islesStep.state=()=>dr.visible?[...dr.position.toArray(),...dr.quaternion.toArray(),D.on?1:0,D.on&&D.firing?1:0,body_.tur.rotation.x,D.on?body_.tur.rotation.y:0]:null;
