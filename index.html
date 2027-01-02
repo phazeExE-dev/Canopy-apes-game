@@ -1066,12 +1066,109 @@ function islesStep(dt){warpWait-=dt;D.wait-=dt;D.mt-=dt;const head=cam.getWorldP
  burn(dt);if(D.on){hud();const prev=R.getRenderTarget(),xr=R.xr.enabled;goggles.visible=false;R.xr.enabled=false;R.setRenderTarget(rt);const head_=avs[0].head;head_.visible=true;body_.g.visible=false;const was=[glass.visible,bayGlass.visible],eye=dcam.getWorldPosition(V());glass.visible=eye.distanceTo(glass.position)<8;bayGlass.visible=eye.distanceTo(bayGlass.position)<28;R.render(S,dcam);[glass.visible,bayGlass.visible]=was;body_.g.visible=true;head_.visible=false;R.setRenderTarget(prev);R.xr.enabled=xr;goggles.visible=true}}
 islesStep.spawn=flame=>{const p=cam.getWorldPosition(V()),f=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion()));f.y=0;p.addScaledVector(f.normalize(),3.5).y-=1.2;launch(p,flame);D.yaw=Math.atan2(-f.x,-f.z);dr.quaternion.setFromAxisAngle(V(0,1,0),D.yaw);D.prev={exit:true}};
 islesStep.flying=()=>D.on;
+islesStep.flame=()=>D.on&&D.firing?[body_.tur.localToWorld(V(0,0,.6)),V(0,0,1).applyQuaternion(body_.tur.getWorldQuaternion(new T.Quaternion()))]:null;
+islesStep.rescue=()=>{if(rig.position.y<IY-18)warp(IX,IY,0)};
 islesStep.state=()=>dr.visible?[...dr.position.toArray(),...dr.quaternion.toArray(),D.on?1:0,D.on&&D.firing?1:0,body_.tur.rotation.x,D.on?body_.tur.rotation.y:0]:null;
 islesStep.stow=()=>{if(D.on)land();dr.visible=false};
 // the unveiled drone stays: yours becomes the flyable one, other people's just floats
 islesStep.park=(e,m,mine)=>{if(mine){dropMech(m);if(D.on)return;dr.position.set(e.at[0],e.at[1]+3,e.at[2]);dr.quaternion.setFromAxisAngle(V(0,1,0),e.yaw+Math.PI);dr.visible=true;D.flame=myMod;D.wait=.5;D.v.set(0,0,0);hover();D.home=dr.position.clone();D.home.y-=1.8}else dropMech(m)};
 return islesStep})();
+// ---- main objective: Banana Corp scattered 10 golden bananas; find them all and return them to the shrine ----
+const questStep=(()=>{
+const gold=new T.MeshBasicMaterial({color:0xffd21f}),shape=new T.TorusGeometry(.22,.07,8,18,2.4);
+const banana=(x,y,z,k=1)=>{const m=new T.Mesh(shape,gold);m.position.set(x,y,z);m.scale.setScalar(k);S.add(m);return m};
+const spots=[...[[0,14],[-20,-20],[22,26],[-46,8],[30,48],[56,-8]].map(([x,z])=>[x,groundY(x,z)+1,z]),
+ ...[[-16,2,7],[-14,4,-15],[11,5.5,-18],[18,7,6]].map(([x,y,z])=>[898.5+x,41+y,z])];
+const list=spots.map(([x,y,z])=>{const b=beam(0xffd21f);b.position.set(x,y+20,z);return{p:V(x,y,z),m:banana(x,y,z),b}});
+const sx=-4,sz=5,sy=groundY(sx,sz),altar=V(sx,sy+1.2,sz);
+mesh(new T.CylinderGeometry(.5,.7,.9,10),0x7a6a55,sx,sy+.45,sz);
+const prize=banana(sx,sy+1.9,sz,3),sb=beam(0x39ff88);sb.position.set(sx,sy+22,sz);
+let got=new Set(),start=0,best=0,won=0,draw=0,time_=0;
+try{const q=JSON.parse(localStorage.getItem('apeQuest'))||{};got=new Set((q.got||[]).filter(i=>list[i]));start=q.start||0;best=q.best||0}catch(e){}
+const save=()=>{try{localStorage.setItem('apeQuest',JSON.stringify({got:[...got],start,best}))}catch(e){}};
+const cv=document.createElement('canvas');cv.width=640;cv.height=110;const g=cv.getContext('2d'),tex=new T.CanvasTexture(cv);
+const card=new T.Mesh(new T.PlaneGeometry(.29,.05),new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.75,depthTest:false,depthWrite:false,fog:false}));card.position.set(0,.22,-.8);card.renderOrder=10;cam.add(card);
+const clock_=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+// which way to turn to face a point
+function way(h,p){const f=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())),a=Math.atan2(p.x-h.x,p.z-h.z)-Math.atan2(f.x,f.z),d=Math.atan2(Math.sin(a),Math.cos(a));
+ return Math.round(Math.hypot(p.x-h.x,p.z-h.z))+' m '+(Math.abs(d)<.5?'AHEAD':Math.abs(d)>2.4?'BEHIND':d>0?'LEFT':'RIGHT')}
+function say(a,b){g.clearRect(0,0,640,110);g.fillStyle='rgba(20,40,36,.45)';g.beginPath();g.roundRect?g.roundRect(0,0,640,110,40):g.rect(0,0,640,110);g.fill();g.textAlign='center';g.fillStyle='#f3e2a6';g.font='600 32px sans-serif';g.fillText(a,320,45);g.fillStyle='#d9e6dd';g.font='26px sans-serif';g.fillText(b,320,88);tex.needsUpdate=true}
+const run=dt=>{time_+=dt;const h=cam.getWorldPosition(V()),isle=h.x>450,all=got.size===list.length;
+ card.visible=!islesStep.flying();
+ const near=(p,r)=>Math.hypot(h.x-p.x,h.z-p.z)<r&&Math.abs(h.y-p.y)<1.8||hands.some(x=>x.src&&x.c.getWorldPosition(V()).distanceTo(p)<.5);
+ list.forEach((o,i)=>{const have=got.has(i);o.m.visible=o.b.visible=!have;o.m.rotation.y+=dt*2;o.m.position.y=o.p.y+Math.sin(time_*2+i)*.1;
+  if(!have&&!won&&!islesStep.flying()&&near(o.p,1)){if(!start)start=Date.now();got.add(i);sfx.pop(o.p);save()}});
+ prize.visible=won>0;prize.rotation.y+=dt;sb.visible=all&&!won;
+ if(all&&!won&&near(altar,1.4)){won=12;const t=(Date.now()-start)/1000;if(!best||t<best)best=t;sfx.warp();save();say('YOU SAVED THE CANOPY!','Time '+clock_(t)+'   Best '+clock_(best))}
+ if(won>0){won-=dt;if(won<=0){won=0;got.clear();start=0;save()}return}
+ if((draw-=dt)>0)return;draw=.2;
+ const title='GOLDEN BANANAS  '+got.size+'/'+list.length+(start?'   '+clock_((Date.now()-start)/1000):'');
+ if(all)return say(title,isle?'Take the transporter HOME':'Return them to the shrine: '+way(h,altar));
+ const left=list.filter((o,i)=>!got.has(i)&&o.p.x>450===isle).sort((a,b)=>a.p.distanceTo(h)-b.p.distanceTo(h));
+ say(title,left.length?'Nearest: '+way(h,left[0].p):isle?'All found here. Transporter HOME':'All found here. Transporter to the ISLES')};
+run.active=()=>start>0&&!won;
+run.flash=(a,b)=>{say(a,b);draw=2.5};
+run.drop=()=>{const i=[...got].pop();if(i===undefined)return false;got.delete(i);save();return true};
+return run})();
+// ---- Banana Corp security bots: they wake once your hunt starts. Punch or burn them; a tag costs you a banana ----
+const botStep=(()=>{
+const shell=new T.MeshStandardMaterial({color:0x3a424e,roughness:.35,metalness:.7}),red=new T.MeshBasicMaterial({color:0xff4433}),cyan=new T.MeshBasicMaterial({color:0x39e6ff}),yel=new T.MeshStandardMaterial({color:0xd9a400,roughness:.4});
+const homes=[[-20,-20],[22,26],[-46,8],[30,48],[56,-8]].map(([x,z])=>V(x+3,groundY(x+3,z)+1.5,z)).concat([[-16,2,7],[11,5.5,-18],[18,7,6]].map(([x,y,z])=>V(901.5+x,41.8+y,z)));
+const list=homes.map(home=>{const g=new T.Group();g.position.copy(home);S.add(g);
+ mesh(new T.SphereGeometry(.3,16,12),shell,0,0,0,g);const eye=mesh(new T.SphereGeometry(.1,10,8),cyan,0,.02,.27,g);
+ mesh(new T.TorusGeometry(.31,.035,8,24),yel,0,-.08,0,g).rotation.x=Math.PI/2;
+ const rotor=mesh(new T.BoxGeometry(1,.02,.07),shell,0,.4,0,g);mesh(new T.CylinderGeometry(.03,.03,.14,6),shell,0,.33,0,g);
+ return{home,g,eye,rotor,dead:0,stun:0}});
+const was=[V(),V()];let zapped=0,t=0;
+function zap(b){b.dead=30;b.g.visible=false;sfx.pop(b.g.position);questStep.flash('BOT DOWN!','Security bots zapped: '+(++zapped))}
+function step(dt){t+=dt;const h=cam.getWorldPosition(V()),on=questStep.active(),fl=islesStep.flame();
+ // a punch is a fast swing of your own hand, not just walking into one
+ const fists=[];hands.forEach((x,i)=>{if(!x.src)return;if(R.xr.isPresenting&&x.c.position.distanceTo(was[i])/dt>1.6)fists.push(x.c.getWorldPosition(V()));was[i].copy(x.c.position)});
+ for(const b of list){const p=b.g.position;
+  if(b.dead>0){b.dead-=dt;if(b.dead<=0){p.copy(b.home);b.g.visible=true;b.stun=2}continue}
+  b.rotor.rotation.y+=dt*30;b.stun-=dt;
+  if(fl){const d=p.clone().sub(fl[0]),l=d.length();if(l<6&&d.dot(fl[1])>l*.9){zap(b);continue}}
+  const dist=p.distanceTo(h),chase=on&&b.stun<=0&&!islesStep.flying()&&!mech.on&&dist<11&&h.distanceTo(b.home)<16;
+  b.eye.material=chase?red:cyan;
+  const goal=chase?h.clone().add(V(0,-.3,0)):b.home.clone().add(V(Math.sin(t*.7+b.home.x)*1.5,Math.sin(t*2+b.home.z)*.15,Math.cos(t*.7+b.home.x)*1.5));
+  const move=goal.sub(p),l=move.length();if(l>.01){p.addScaledVector(move,Math.min(1,(chase?2.6:1.4)*dt/l));b.g.rotation.y=Math.atan2(move.x,move.z)}
+  if(on&&(fists.some(f=>f.distanceTo(p)<.55)||keys.KeyE&&dist<2.5)){zap(b);continue}
+  if(chase&&p.distanceTo(h)<.65){b.stun=5;const away=h.clone().sub(p);away.y=0;vel.addScaledVector(away.normalize(),6);vel.y+=2.5;sfx.warp();
+   questStep.flash('TAGGED!',questStep.drop()?'A golden banana went back to its spot':'Swing your hand to punch the bots')}}}
+step.list=list;return step})();
+// ---- soundtrack: an original 40 second adventure theme, built once and looped ----
+const themeStep=(()=>{
+let buf=null,gain=null,busy=false;
+async function build(){const beat=.625,len=64*beat,rate=32000,o=new OfflineAudioContext(2,Math.ceil((len+3)*rate),rate);
+ const out=o.createDynamicsCompressor();out.connect(o.destination);
+ const hz=n=>440*Math.pow(2,(n-69)/12);
+ function note(type,n,t,d,v,cut,att=.02,pan=0,det=0){const q=o.createOscillator(),f=o.createBiquadFilter(),g=o.createGain(),p=o.createStereoPanner();q.type=type;q.frequency.value=hz(n);q.detune.value=det;f.frequency.value=cut;p.pan.value=pan;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.setValueAtTime(v,t+Math.max(att,d*.7));g.gain.linearRampToValueAtTime(0,t+d);q.connect(f);f.connect(g);g.connect(p);p.connect(out);q.start(t);q.stop(t+d+.05)}
+ function drum(t,f0,v){const q=o.createOscillator(),g=o.createGain();q.frequency.setValueAtTime(f0,t);q.frequency.exponentialRampToValueAtTime(f0*.35,t+.3);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);q.connect(g);g.connect(out);q.start(t);q.stop(t+.5)}
+ const nb=o.createBuffer(1,rate,rate),nd=nb.getChannelData(0);for(let i=0;i<rate;i++)nd[i]=Math.random()*2-1;
+ function hiss(t,d,v,freq){const q=o.createBufferSource(),f=o.createBiquadFilter(),g=o.createGain();q.buffer=nb;f.type='highpass';f.frequency.value=freq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);q.connect(f);f.connect(g);g.connect(out);q.start(t);q.stop(t+d)}
+ // D minor, B flat, F, C
+ const chords=[[50,53,57],[46,50,53],[53,57,60],[48,52,55]];
+ const tune=[[74,2],[77,1],[76,1],[74,3],[70,1],[72,2],[69,1],[72,1],[76,3],[79,1],[81,2],[77,1],[74,1],[77,2],[74,2],[81,2],[79,1],[77,1],[76,4]];
+ for(let bar=0;bar<16;bar++){const t=bar*4*beat,c=chords[bar%4],big=bar>=8;
+  c.forEach((n,i)=>{for(const[det,pan]of[[-9,-.6],[9,.6]])note('sawtooth',n+12,t,4*beat+.3,.028,big?1900:1100,.35,pan,det)});
+  for(let i=0;i<8;i++){note('triangle',c[0]-12,t+i*beat/2,beat*.45,i%2?.12:.18,600);note('square',c[[0,1,2,1][i%4]]+24,t+i*beat/2,beat*.3,.016,2600,.01,i%2?.4:-.4)}
+  drum(t,110,.5);drum(t+2*beat,110,.4);if(big){drum(t+1.5*beat,90,.25);drum(t+3.5*beat,90,.3);hiss(t+beat,.18,.14,1500);hiss(t+3*beat,.18,.14,1500)}
+  for(let i=0;i<8;i++)hiss(t+i*beat/2,.05,i%2?.03:.055,7000);
+  if(bar===0||bar===8)hiss(t,2,.12,4000);
+  if(bar===7||bar===15)for(let i=0;i<8;i++)drum(t+2*beat+i*beat/4,130-i*8,.15+i*.04)}
+ for(const start of[16*beat,32*beat,48*beat]){let t=start;for(const[n,d]of tune){if(t>=start+16*beat)break;
+   note('sawtooth',n,t,d*beat,.06,2400,.05,-.2,-6);note('sawtooth',n,t,d*beat,.06,2400,.05,.2,6);if(start>=32*beat)note('square',n-12,t,d*beat,.035,1500,.06);t+=d*beat}}
+ const r=await o.startRendering(),n=Math.round(len*rate),b=ac.createBuffer(2,n,rate);
+ // fold the ringing tail back onto the start so the loop has no gap
+ for(let ch=0;ch<2;ch++){const a=r.getChannelData(ch),d=b.getChannelData(ch);d.set(a.subarray(0,n));for(let i=n;i<a.length;i++)d[i-n]+=a[i]}
+ return b}
+addEventListener('pointerdown',()=>audio());addEventListener('keydown',()=>audio());
+return()=>{if(!ac)return;
+ if(!buf){if(!busy){busy=true;build().then(b=>{buf=b;gain=ac.createGain();gain.gain.value=0;gain.connect(master);const n=ac.createBufferSource();n.buffer=b;n.loop=true;n.connect(gain);n.start()}).catch(oops)}return}
+ // step aside while a reveal song is playing
+ gain.gain.setTargetAtTime(musicSrc?0:.45,ac.currentTime,.6)}})();
 R.setAnimationLoop(ms=>{try{const dt=Math.min((ms-last)/1000,.033)||.011;last=ms;time+=dt;ripple.offset.x=time*.03;fall.offset.y=time*.9;const pp=petals.geometry.attributes.position;for(let i=0;i<pp.count;i++){let y=pp.getY(i)-dt*.5;if(y<0)y=10;pp.setY(i,y);pp.setX(i,pp.getX(i)+Math.sin(time+i)*dt*.3)}pp.needsUpdate=true;
-fx();if(!islesStep.flying())R.xr.isPresenting?vrMove(dt):deskMove(dt);else vel.set(0,0,0);heldStep(dt);body();body();rig.updateMatrixWorld(true);lastHead=cam.getWorldPosition(V());extras(dt);npcStep(dt);itemStep(dt);soundStep(dt);if(rig.position.x>450){if(rig.position.y<IY-18)warp(IX,IY,0)}else if(rig.position.y<-10)reset();
-if(cycle&&admin()){clock+=dt;setDay(50-50*Math.cos(clock/(cycle*60)*6.283))}grabStep(dt);mechStep(dt);flameStep(dt);previewStep();fireStep();islesStep(dt);lobbyStep();glass.visible=cam.getWorldPosition(V()).distanceTo(glass.position)<8;bayGlass.visible=cam.getWorldPosition(V()).distanceTo(bayGlass.position)<28;pose();flies.position.y=Math.sin(time)*.3}catch(e){oops(e)}R.render(S,cam)});
+fx();if(!islesStep.flying())R.xr.isPresenting?vrMove(dt):deskMove(dt);else vel.set(0,0,0);heldStep(dt);body();body();rig.updateMatrixWorld(true);lastHead=cam.getWorldPosition(V());extras(dt);npcStep(dt);itemStep(dt);soundStep(dt);if(rig.position.x>450){islesStep.rescue()}else if(rig.position.y<-10)reset();
+if(cycle&&admin()){clock+=dt;setDay(50-50*Math.cos(clock/(cycle*60)*6.283))}grabStep(dt);mechStep(dt);flameStep(dt);previewStep();fireStep();islesStep(dt);questStep(dt);botStep(dt);themeStep();lobbyStep();glass.visible=cam.getWorldPosition(V()).distanceTo(glass.position)<8;bayGlass.visible=cam.getWorldPosition(V()).distanceTo(bayGlass.position)<28;pose();flies.position.y=Math.sin(time)*.3}catch(e){oops(e)}R.render(S,cam)});
 </script></body></html>
